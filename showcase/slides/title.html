@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1920px;height:1080px;overflow:hidden}
+  body{background:radial-gradient(1200px 700px at 50% 42%,#0d1730 0%,#070b16 62%,#05070f 100%);
+       font-family:"Segoe UI",Inter,system-ui,sans-serif;color:#dbe4f5;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(59,130,246,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.05) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(900px 600px at 50% 45%,#000 30%,transparent 75%)}
+  .glow{position:absolute;width:900px;height:420px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(34,211,238,.16),transparent 70%);
+    top:26%;left:50%;transform:translate(-50%,-30%);filter:blur(10px)}
+  .mark{width:110px;height:110px;border-radius:26px;margin-bottom:44px;position:relative;
+    background:conic-gradient(from 210deg,#22d3ee,#3b82f6,#1e3a8a,#22d3ee);
+    display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#041018;
+    box-shadow:0 0 60px rgba(34,211,238,.35)}
+  h1{font-size:110px;font-weight:800;letter-spacing:-2px;
+     background:linear-gradient(92deg,#e2e8f0 20%,#7dd3fc 60%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{margin-top:26px;font-size:30px;color:#7dd3fc;letter-spacing:8px;text-transform:uppercase;font-weight:600}
+  .slogan{margin-top:54px;font-size:44px;color:#94a3b8;font-style:italic;font-weight:400}
+  .slogan b{color:#22d3ee;font-style:normal;font-weight:700}
+  .meta{position:absolute;bottom:52px;display:flex;gap:18px;font-size:22px;color:#5c6b8c;letter-spacing:1px}
+  .meta span{border:1px solid #1c2742;background:rgba(14,21,38,.8);padding:10px 24px;border-radius:12px}
+  .meta span b{color:#93c5fd;font-weight:600}
+  .tl{position:absolute;top:0;left:0;right:0;height:6px;
+      background:linear-gradient(90deg,transparent,#22d3ee 30%,#3b82f6 70%,transparent)}
+</style></head><body>
+  <div class="grid"></div><div class="glow"></div><div class="tl"></div>
+  <div class="mark">T</div>
+  <h1>TraceOS</h1>
+  <div class="tag">Autonomous Digital Forensics</div>
+  <div class="slogan">Every change has a story. <b>Uncover it.</b></div>
+  <div class="meta">
+    <span>🔍 <b>OpenClaw</b> investigation agent</span>
+    <span>🛡️ <b>NVIDIA OpenShell</b> boundary</span>
+    <span>🔐 <b>SHA-256</b> evidence integrity</span>
+  </div>
+</body></html>

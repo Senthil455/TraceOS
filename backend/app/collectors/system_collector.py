@@ -23,7 +23,7 @@ class SystemCollector:
         try:
             cpu = float(psutil.cpu_percent(interval=None))
             memory = float(psutil.virtual_memory().percent)
-            disk = float(psutil.disk_usage(settings.resolved_data_dir).percent)
+            disk = float(psutil.disk_usage(str(settings.resolved_data_dir)).percent)
         except (psutil.Error, OSError) as exc:
             result.status = "limited"
             result.errors.append(f"System resource collection failed: {exc}")
@@ -40,7 +40,7 @@ class SystemCollector:
             "cpu_count": psutil.cpu_count(logical=True),
             "boot_time": datetime.fromtimestamp(psutil.boot_time(), tz=timezone.utc).isoformat(),
             "memory_available_bytes": int(psutil.virtual_memory().available),
-            "data_dir_disk_free_bytes": int(psutil.disk_usage(settings.resolved_data_dir).free),
+            "data_dir_disk_free_bytes": int(psutil.disk_usage(str(settings.resolved_data_dir)).free),
         }
         db.add(SystemMetric(cpu_percent=cpu, memory_percent=memory, disk_percent=disk, load_1m=load_1m, details=details, captured_at=now))
         result.details = {"cpu_percent": cpu, "memory_percent": memory, "disk_percent": disk, "load_1m": load_1m, "hostname": details["hostname"]}

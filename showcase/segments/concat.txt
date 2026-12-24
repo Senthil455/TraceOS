@@ -1,0 +1,8 @@
+
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/01_title.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/02_overview.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/03_events.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/04_inv.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/05_files.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/06_sec.mp4'
+file 'C:/Users/senth/Downloads/Projects/TraceOS/showcase/segments/07_outro.mp4'

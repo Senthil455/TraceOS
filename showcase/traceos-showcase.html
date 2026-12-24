@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TraceOS — Forensic Showcase</title>
+<style>
+  :root{
+    --bg:#070b16; --bg2:#0a1020; --panel:#0e1526; --panel2:#121a2e; --line:#1c2742;
+    --txt:#dbe4f5; --dim:#8494b5; --dimmer:#5c6b8c;
+    --cyan:#22d3ee; --blue:#3b82f6; --green:#34d399; --amber:#fbbf24; --red:#f87171; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;font-size:14px}
+  .page{display:none;height:100vh;flex-direction:column}
+  .page.active{display:flex}
+
+  /* ---------- chrome ---------- */
+  .topbar{display:flex;align-items:center;gap:16px;padding:0 22px;height:56px;background:linear-gradient(180deg,#0c1224,#0a0f1e);border-bottom:1px solid var(--line);flex-shrink:0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.4px}
+  .logo .mark{width:26px;height:26px;border-radius:6px;background:conic-gradient(from 210deg,var(--cyan),var(--blue),#1e3a8a,var(--cyan));display:flex;align-items:center;justify-content:center;font-size:13px;color:#041018;font-weight:800}
+  .logo .tag{font-size:10px;color:var(--cyan);border:1px solid #164e63;background:#083344;padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.6px}
+  .topbar .host{font-size:12px;color:var(--dim);margin-left:8px}
+  .topbar .host b{color:var(--txt);font-weight:600}
+  .spacer{flex:1}
+  .pill{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.amber{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .avatar{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#1e293b,#334155);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--cyan);font-weight:700}
+
+  .body{display:flex;flex:1;min-height:0}
+  /* ---------- sidebar ---------- */
+  .side{width:212px;background:#080d1a;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+  .side .sec{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dimmer);padding:12px 12px 6px}
+  .nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--dim);font-size:13px;cursor:default}
+  .nav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;opacity:.85}
+  .nav.on{background:linear-gradient(90deg,rgba(34,211,238,.14),rgba(34,211,238,.03));color:#a5f3fc;border-left:2px solid var(--cyan);border-radius:0 8px 8px 0;font-weight:600}
+  .nav .badge{margin-left:auto;font-size:10px;background:#1d2b4d;color:#93c5fd;padding:1px 6px;border-radius:10px}
+  .nav .badge.red{background:#4c1d24;color:#fca5a5}
+  .side .foot{margin-top:auto;font-size:10.5px;color:var(--dimmer);padding:10px 12px;border-top:1px solid var(--line);line-height:1.6}
+
+  /* ---------- main ---------- */
+  main{flex:1;overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+  .head{display:flex;align-items:flex-end;justify-content:space-between}
+  h1{font-size:19px;font-weight:700;letter-spacing:.2px}
+  h1 span{color:var(--dim);font-weight:400;font-size:13px;margin-left:10px}
+  .actions{display:flex;gap:8px}
+  .btn{font-size:12.5px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:default}
+  .btn.primary{background:linear-gradient(135deg,#0e7490,#155e75);border-color:#155e75;color:#ecfeff;font-weight:600}
+  .btn.ghost{background:transparent}
+
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:linear-gradient(180deg,var(--panel),#0c1222);border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .card h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .kpi{font-size:26px;font-weight:700;letter-spacing:-.5px}
+  .kpi small{font-size:12px;font-weight:500;color:var(--dim);margin-left:6px}
+  .sub{font-size:11.5px;color:var(--dim);margin-top:6px}
+  .sub .up{color:var(--green)} .sub .warn{color:var(--amber)} .sub .bad{color:var(--red)}
+  .spark{position:absolute;right:14px;bottom:12px;opacity:.7}
+  .accent{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  .accent.red{background:linear-gradient(90deg,var(--red),transparent)}
+  .accent.amber{background:linear-gradient(90deg,var(--amber),transparent)}
+  .accent.blue{background:linear-gradient(90deg,var(--blue),transparent)}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--dimmer);padding:9px 12px;border-bottom:1px solid var(--line);font-weight:600}
+  td{padding:10px 12px;border-bottom:1px solid #141c31;color:var(--txt);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#101830}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px}
+  .hash{color:var(--cyan);background:#08202a;border:1px solid #134e5a;padding:2px 7px;border-radius:6px;display:inline-block}
+  .muted{color:var(--dim)}
+  .sev{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+  .sev.crit{background:#4c1d24;color:#fecaca;border:1px solid #7f1d1d}
+  .sev.high{background:#431407;color:#fed7aa;border:1px solid #7c2d12}
+  .sev.med{background:#3b2f04;color:#fef08a;border:1px solid #713f12}
+  .sev.low{background:#052e2b;color:#a7f3d0;border:1px solid #115e59}
+  .sev.info{background:#172554;color:#bfdbfe;border:1px solid #1e40af}
+  .st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+  .st .d{width:6px;height:6px;border-radius:50%}
+  .cardtable{background:linear-gradient(180deg,var(--panel),#0c1222);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .cardtable .ct-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .cardtable .ct-head h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.2px;color:var(--txt);text-transform:none}
+  .filters{display:flex;gap:8px;align-items:center}
+  .inp{background:#0a1122;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12px;color:var(--dim);min-width:170px}
+  .inp.small{min-width:110px}
+  .chips{display:flex;gap:6px}
+  .chip{font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid var(--line);background:#0a1122;color:var(--dim)}
+  .chip.on{background:#083344;border-color:#155e75;color:#a5f3fc}
+
+  /* timeline */
+  .tl{position:relative;padding-left:26px}
+  .tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--cyan),var(--blue) 40%,#1e293b)}
+  .ev{position:relative;padding:0 0 16px 0}
+  .ev:before{content:"";position:absolute;left:-23px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2.5px solid var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.6)}
+  .ev.red:before{border-color:var(--red);box-shadow:0 0 10px rgba(248,113,113,.55)}
+  .ev.amber:before{border-color:var(--amber);box-shadow:0 0 10px rgba(251,191,36,.5)}
+  .ev.blue:before{border-color:var(--blue);box-shadow:0 0 10px rgba(59,130,246,.5)}
+  .ev .t{font-size:10.5px;color:var(--dimmer);font-family:ui-monospace,Consolas,monospace;letter-spacing:.4px}
+  .ev .ttl{font-size:13px;font-weight:600;margin:2px 0 3px}
+  .ev .desc{font-size:12px;color:var(--dim);line-height:1.55;max-width:640px}
+  .ev .evd{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+  .ref{font-size:10.5px;font-family:ui-monospace,Consolas,monospace;color:#7dd3fc;background:#0b2536;border:1px solid #164e63;padding:2px 8px;border-radius:6px}
+  .ref.g{color:#86efac;background:#052e2b;border-color:#14532d}
+
+  /* investigation */
+  .qbar{display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,var(--panel),#0c1222);border:1px solid #155e75;border-radius:12px;padding:14px 16px;box-shadow:0 0 24px rgba(34,211,238,.07) inset}
+  .qbar .q{flex:1;font-size:14px;color:#e2e8f0}
+  .qbar .q b{color:var(--cyan);font-weight:600}
+  .steps{display:flex;gap:0;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;overflow:hidden}
+  .step{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--dim);white-space:nowrap}
+  .step .n{width:20px;height:20px;border-radius:50%;background:#0b1a33;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim)}
+  .step.done .n{background:#052e2b;border-color:#145e46;color:#6ee7b7}
+  .step.done{color:#a7f3d0}
+  .step.now .n{background:#083344;border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.5)}
+  .step.now{color:#a5f3fc;font-weight:600}
+  .arrow{flex:1;height:1px;background:var(--line);margin:0 12px;min-width:18px}
+  .finding{border:1px solid var(--line);border-left:3px solid var(--cyan);background:#0d1426;border-radius:0 10px 10px 0;padding:13px 16px;margin-bottom:10px}
+  .finding.hyp{border-left-color:var(--amber)}
+  .finding.miss{border-left-color:var(--dimmer)}
+  .finding .fh{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+  .finding p{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.6}
+  .lbl{font-size:9.5px;font-weight:700;letter-spacing:.7px;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+  .lbl.fact{background:#052e2b;color:#6ee7b7;border:1px solid #145e46}
+  .lbl.hyp{background:#3b2f04;color:#fde68a;border:1px solid #713f12}
+  .lbl.miss{background:#1e293b;color:#94a3b8;border:1px solid #334155}
+  .conf{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;color:var(--dim)}
+  .bar{height:5px;border-radius:4px;background:#152038;flex:1;max-width:180px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+
+  .note{font-size:11.5px;color:var(--dim);background:#0b1224;border:1px dashed #243354;border-radius:10px;padding:11px 15px;line-height:1.6}
+  .note b{color:#93c5fd}
+  .scroll{overflow:hidden;flex:1;display:flex;flex-direction:column;min-height:0}
+  .pager{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+  .pgs{display:flex;gap:6px}
+  .pg{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;background:#0a1122;color:var(--dim)}
+  .pg.on{background:#083344;border-color:#155e75;color:#a5f3fc;font-weight:600}
+
+  .bars{display:flex;align-items:flex-end;gap:5px;height:64px;margin-top:12px}
+  .bars i{flex:1;background:linear-gradient(180deg,#22d3ee33,#22d3ee11);border-top:2px solid var(--cyan);border-radius:2px 2px 0 0}
+  .bars i.hot{border-top-color:var(--red);background:linear-gradient(180deg,#f8717133,#f8717111)}
+  .legend{display:flex;gap:14px;font-size:10.5px;color:var(--dimmer);margin-top:8px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:8px;height:8px;border-radius:2px;background:var(--cyan)}
+  .legend i.r{background:var(--red)}
+
+  .kv{display:flex;justify-content:space-between;font-size:12px;padding:7px 0;border-bottom:1px dashed #16203a}
+  .kv:last-child{border:none}
+  .kv .k{color:var(--dim)} .kv .v{color:var(--txt);font-weight:600}
+  .toggle{width:34px;height:18px;border-radius:20px;background:#0e7490;position:relative}
+  .toggle:after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#ecfeff}
+  .toggle.off{background:#1e293b} .toggle.off:after{right:auto;left:2px;background:#64748b}
+  .sec-h{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-top:4px}
+  .form-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #141c31;font-size:12.5px}
+  .form-row .lbl2{color:var(--txt)} .form-row .hint{font-size:11px;color:var(--dimmer);margin-top:3px}
+  .path{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#7dd3fc;background:#0a1a2e;border:1px solid #1c3a55;padding:3px 8px;border-radius:6px}
+  .diff-add{background:#052e2b;color:#86efac} .diff-del{background:#3f1212;color:#fca5a5}
+  .diffline{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:3px 10px;border-radius:4px;margin:2px 0}
+</style>
+</head>
+<body>
+
+<!-- ================= OVERVIEW ================= -->
+<div class="page active" id="p-overview">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · collector v0.9.2 · uptime 4d 06:12</div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> Observation engine: collecting</div>
+    <div class="pill">last collection <b style="color:#dbe4f5;margin-left:4px">14s ago</b></div>
+    <div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Evidence integrity: <span style="color:#6ee7b7">SHA-256 verified</span><br>Retention: 90 days · read-only mode</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Overview <span>System observation &amp; investigation health</span></h1>
+        <div class="actions"><div class="btn ghost">Export snapshot</div><div class="btn primary">＋ New investigation</div></div>
+      </div>
+      <div class="grid g4">
+        <div class="card"><div class="accent"></div><h3>Recorded events</h3><div class="kpi">12,847<small>total</small></div><div class="sub"><span class="up">▲ 431</span> in last 24h · 6 sources</div></div>
+        <div class="card"><div class="accent amber"></div><h3>Recent changes</h3><div class="kpi">18<small>24h</small></div><div class="sub"><span class="warn">4 config</span> · 9 file · 5 permission</div></div>
+        <div class="card"><div class="accent blue"></div><h3>Active investigations</h3><div class="kpi">3<small>open</small></div><div class="sub">1 awaiting human verification</div></div>
+        <div class="card"><div class="accent red"></div><h3>Open findings</h3><div class="kpi">2<small>high</small> <span style="font-size:15px;color:#8494b5">· 5 medium</span></div><div class="sub"><span class="bad">●</span> 1 critical anomaly unreviewed</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.55fr 1fr;flex:1;min-height:0">
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>Recent security events</h3><div class="chips"><span class="chip on">All</span><span class="chip">High+</span><span class="chip">Config</span><span class="chip">Services</span></div></div>
+          <table>
+            <tr><th>Time</th><th>Severity</th><th>Event</th><th>Resource</th><th>Source</th></tr>
+            <tr><td class="mono muted">10:42:17</td><td><span class="sev high">High</span></td><td>Monitored configuration modified</td><td class="mono" style="color:#7dd3fc">httpd.conf</td><td class="muted">file_collector</td></tr>
+            <tr><td class="mono muted">10:42:51</td><td><span class="sev med">Medium</span></td><td>Service restarted within correlation window</td><td class="mono" style="color:#7dd3fc">apache2.service</td><td class="muted">service_collector</td></tr>
+            <tr><td class="mono muted">10:43:02</td><td><span class="sev high">High</span></td><td>Service entered failed state</td><td class="mono" style="color:#7dd3fc">apache2.service</td><td class="muted">journalctl</td></tr>
+            <tr><td class="mono muted">09:58:44</td><td><span class="sev crit">Critical</span></td><td>Permission change on executable in monitored path</td><td class="mono" style="color:#7dd3fc">/opt/app/deploy.sh</td><td class="muted">auditd</td></tr>
+            <tr><td class="mono muted">09:12:03</td><td><span class="sev low">Low</span></td><td>New file created in monitored directory</td><td class="mono" style="color:#7dd3fc">/etc/profile.d/</td><td class="muted">file_collector</td></tr>
+            <tr><td class="mono muted">08:47:31</td><td><span class="sev info">Info</span></td><td>Baseline snapshot updated (authorized)</td><td class="mono" style="color:#7dd3fc">sshd_config</td><td class="muted">baseline</td></tr>
+            <tr><td class="mono muted">08:15:09</td><td><span class="sev med">Medium</span></td><td>Repeated service failures detected (3×)</td><td class="mono" style="color:#7dd3fc">nginx.service</td><td class="muted">anomaly_rules</td></tr>
+          </table>
+          <div class="pager"><span>Showing 7 of 431 · 24h window</span><div class="pgs"><div class="pg on">1</div><div class="pg">2</div><div class="pg">3</div><div class="pg">›</div></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="card">
+            <h3>Monitoring coverage</h3>
+            <div class="kv"><span class="k">Monitored directories</span><span class="v">6 <span class="muted" style="font-weight:400">/ 8 approved</span></span></div>
+            <div class="kv"><span class="k">Monitored services</span><span class="v">11 <span class="muted" style="font-weight:400">/ 11</span></span></div>
+            <div class="kv"><span class="k">Log sources</span><span class="v">4 <span class="muted" style="font-weight:400">authorized</span></span></div>
+            <div class="kv"><span class="k">Filesystem sweep</span><span class="v" style="color:#6ee7b7">Off — scoped only</span></div>
+          </div>
+          <div class="card" style="flex:1">
+            <h3>Event volume · last 24h</h3>
+            <div class="bars">
+              <i style="height:32%"></i><i style="height:24%"></i><i style="height:18%"></i><i style="height:22%"></i><i style="height:30%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:52%"></i><i style="height:47%"></i><i style="height:60%"></i><i style="height:41%"></i><i style="height:35%"></i><i style="height:55%"></i><i style="height:72%"></i><i style="height:64%"></i><i class="hot" style="height:96%"></i><i class="hot" style="height:84%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:39%"></i>
+            </div>
+            <div class="legend"><span><i></i> observed events</span><span><i class="r"></i> correlated incident cluster 10:42</span></div>
+          </div>
+          <div class="note"><b>OpenClaw agent:</b> idle · last investigation <span class="mono">INV-2026-114</span> produced 6 findings (4 confirmed, 2 hypotheses) from 9 evidence sources.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= EVENT EXPLORER ================= -->
+<div class="page" id="p-events">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · event store <b>12,847</b> records</div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> collecting</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Every row links to its evidence record.<br>Click-through → chain of custody.</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Event Explorer <span>All recorded observations · timezone UTC+05:30</span></h1>
+        <div class="actions"><div class="btn">Columns</div><div class="btn primary">Export CSV</div></div>
+      </div>
+      <div class="cardtable scroll">
+        <div class="ct-head">
+          <div class="filters">
+            <div class="inp">🔍 search events, resources, hashes…</div>
+            <div class="inp small">Last 24 hours ▾</div>
+            <div class="inp small">All severities ▾</div>
+            <div class="inp small">All sources ▾</div>
+            <div class="chips"><span class="chip on">Unreviewed: 12</span><span class="chip">With evidence: 431</span></div>
+          </div>
+        </div>
+        <table>
+          <tr><th style="width:34px"><input type="checkbox" checked></th><th>Timestamp</th><th>Category</th><th>Event</th><th>Affected resource</th><th>Severity</th><th>Evidence</th><th>Status</th></tr>
+          <tr><td><input type="checkbox" checked></td><td class="mono muted">2026-12-23 10:42:17.384</td><td><span class="sev info">config</span></td><td>File content modified — SHA-256 changed</td><td class="mono" style="color:#7dd3fc">/etc/apache2/sites-enabled/000-default.conf</td><td><span class="sev high">High</span></td><td><span class="ref">EV-8841</span></td><td><span class="st"><span class="d" style="background:#fbbf24"></span>investigating</span></td></tr>
+          <tr><td><input type="checkbox" checked></td><td class="mono muted">2026-12-23 10:42:51.019</td><td><span class="sev info">service</span></td><td>Service restart observed</td><td class="mono" style="color:#7dd3fc">apache2.service</td><td><span class="sev med">Medium</span></td><td><span class="ref">EV-8842</span></td><td><span class="st"><span class="d" style="background:#fbbf24"></span>investigating</span></td></tr>
+          <tr><td><input type="checkbox" checked></td><td class="mono muted">2026-12-23 10:43:02.776</td><td><span class="sev info">log</span></td><td>Unit entered failed state (exit code 1)</td><td class="mono" style="color:#7dd3fc">apache2.service</td><td><span class="sev high">High</span></td><td><span class="ref">EV-8843</span></td><td><span class="st"><span class="d" style="background:#fbbf24"></span>investigating</span></td></tr>
+          <tr><td><input type="checkbox"></td><td class="mono muted">2026-12-23 09:58:44.502</td><td><span class="sev info">perm</span></td><td>Mode changed 0644 → 0755 on executable</td><td class="mono" style="color:#7dd3fc">/opt/app/deploy.sh</td><td><span class="sev crit">Critical</span></td><td><span class="ref">EV-8807</span></td><td><span class="st"><span class="d" style="background:#f87171"></span>open</span></td></tr>
+          <tr><td><input type="checkbox"></td><td class="mono muted">2026-12-23 09:12:03.115</td><td><span class="sev info">file</span></td><td>New file created in monitored directory</td><td class="mono" style="color:#7dd3fc">/etc/profile.d/zz-legacy.sh</td><td><span class="sev low">Low</span></td><td><span class="ref">EV-8766</span></td><td><span class="st"><span class="d" style="background:#34d399"></span>reviewed</span></td></tr>
+          <tr><td><input type="checkbox"></td><td class="mono muted">2026-12-23 08:47:31.890</td><td><span class="sev info">baseline</span></td><td>Baseline snapshot recorded (admin-authorized)</td><td class="mono" style="color:#7dd3fc">/etc/ssh/sshd_config</td><td><span class="sev info">Info</span></td><td><span class="ref g">BL-1204</span></td><td><span class="st"><span class="d" style="background:#34d399"></span>reviewed</span></td></tr>
+          <tr><td><input type="checkbox"></td><td class="mono muted">2026-12-23 08:15:09.447</td><td><span class="sev info">anomaly</span></td><td>Repeated service failure rule triggered (≥3)</td><td class="mono" style="color:#7dd3fc">nginx.service</td><td><span class="sev med">Medium</span></td><td><span class="ref">EV-8712</span></td><td><span class="st"><span class="d" style="background:#f87171"></span>open</span></td></tr>
+          <tr><td><input type="checkbox"></td><td class="mono muted">2026-12-23 07:59:58.233</td><td><span class="sev info">process</span></td><td>Short-lived process spawned from web root</td><td class="mono" style="color:#7dd3fc">pid 24117 · /var/www/html</td><td><span class="sev med">Medium</span></td><td><span class="ref">EV-8699</span></td><td><span class="st"><span class="d" style="background:#34d399"></span>reviewed</span></td></tr>
+        </table>
+        <div class="pager"><span>1–8 of 12,847 · sorted by timestamp desc</span><div class="pgs"><div class="pg">‹</div><div class="pg on">1</div><div class="pg">2</div><div class="pg">3</div><div class="pg">…</div><div class="pg">1606</div><div class="pg">›</div></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= INVESTIGATION CENTRE ================= -->
+<div class="page" id="p-inv">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">investigation <b class="mono">INV-2026-114</b> · orchestrator <b>OpenClaw</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot amber"></span> agent running · step 7/11</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Agent tools: 9 scoped · shell: <span style="color:#f87171">denied</span><br>OpenShell boundary: <span style="color:#6ee7b7">enforced</span></div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Investigation Centre <span>INV-2026-114 · started 10:44:06 · evidence sources: 9</span></h1>
+        <div class="actions"><div class="btn">View raw tool calls</div><div class="btn primary">Generate report</div></div>
+      </div>
+      <div class="qbar">
+        <div class="q">❓ <b>“Investigate why the Apache service started behaving unexpectedly. Identify configuration changes and examine related service events.”</b></div>
+      </div>
+      <div class="steps">
+        <div class="step done"><span class="n">✓</span>Scope</div><div class="arrow"></div>
+        <div class="step done"><span class="n">✓</span>Evidence sources</div><div class="arrow"></div>
+        <div class="step done"><span class="n">✓</span>Query event store</div><div class="arrow"></div>
+        <div class="step done"><span class="n">✓</span>File history</div><div class="arrow"></div>
+        <div class="step done"><span class="n">✓</span>Compare versions</div><div class="arrow"></div>
+        <div class="step done"><span class="n">✓</span>Service logs</div><div class="arrow"></div>
+        <div class="step now"><span class="n">7</span>Correlate</div><div class="arrow"></div>
+        <div class="step"><span class="n">8</span>Timeline</div><div class="arrow"></div>
+        <div class="step"><span class="n">9</span>Explain</div><div class="arrow"></div>
+        <div class="step"><span class="n">10</span>Uncertainty</div><div class="arrow"></div>
+        <div class="step"><span class="n">11</span>Report</div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.35fr 1fr;flex:1;min-height:0">
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="cardtable" style="flex-shrink:0">
+            <div class="ct-head"><h3>Findings</h3><div class="chips"><span class="chip on">4 confirmed</span><span class="chip">2 hypotheses</span><span class="chip">1 gap</span></div></div>
+            <div style="padding:14px 16px">
+              <div class="finding">
+                <div class="fh"><span class="lbl fact">Confirmed</span> Monitored Apache configuration was modified at 10:42:17</div>
+                <p>SHA-256 changed from <span class="mono" style="color:#7dd3fc">9f2c…a41e</span> → <span class="mono" style="color:#7dd3fc">c07b…d9f3</span>. Diff shows <span class="mono diff-del">-DocumentRoot /var/www/html</span> replaced by <span class="mono diff-add">+DocumentRoot /var/www/legacy</span> — a path that does not exist on this host.</p>
+                <div class="conf">Evidence <span class="ref">EV-8841</span> <span class="ref">CMP-2210</span><div class="bar"><i style="width:100%"></i></div> confidence 100% · directly observed</div>
+              </div>
+              <div class="finding">
+                <div class="fh"><span class="lbl fact">Confirmed</span> Service restarted 34s after the config change</div>
+                <p><span class="mono" style="color:#7dd3fc">apache2.service</span> stop/start recorded at 10:42:51 by the service collector; journal shows the reload was triggered by a <span class="mono">systemctl reload</span> from session pid 24098.</p>
+                <div class="conf">Evidence <span class="ref">EV-8842</span><div class="bar"><i style="width:96%"></i></div> confidence 96% · temporal + log correlation</div>
+              </div>
+              <div class="finding hyp">
+                <div class="fh"><span class="lbl hyp">Hypothesis</span> The config edit caused the 503 responses</div>
+                <p>The non-existent DocumentRoot is consistent with the failure, but TraceOS has not observed the causal link directly. <b style="color:#fde68a">Requires human verification:</b> confirm access logs show 503s only after 10:42:17.</p>
+                <div class="conf">Evidence <span class="ref">EV-8843</span><div class="bar"><i style="width:62%;background:linear-gradient(90deg,#fbbf24,#fde68a)"></i></div> confidence 62% · plausible, unverified</div>
+              </div>
+            </div>
+          </div>
+          <div class="note"><b>Missing evidence:</b> no auditd rule currently captures who edited the file (no <span class="mono">auid</span> record) — recommended next step: enable <span class="mono">auditctl -w /etc/apache2 -p wa</span> on the monitored path.</div>
+        </div>
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>Reconstructed timeline</h3><span class="mono muted" style="font-size:11px">window 10:40 – 10:45</span></div>
+          <div style="padding:16px 20px">
+            <div class="tl">
+              <div class="ev blue"><div class="t">10:40:02</div><div class="ttl">Baseline state intact</div><div class="desc">Last verified snapshot of <span class="mono">000-default.conf</span> matches recorded hash.</div><div class="evd"><span class="ref g">BL-1198</span></div></div>
+              <div class="ev red"><div class="t">10:42:17</div><div class="ttl">Configuration file modified</div><div class="desc">Hash mismatch detected by file_collector; diff captured against previous version.</div><div class="evd"><span class="ref">EV-8841</span><span class="ref">CMP-2210</span></div></div>
+              <div class="ev amber"><div class="t">10:42:51</div><div class="ttl">apache2.service restarted</div><div class="desc">Stop/start observed 34 seconds later — inside the 120s correlation window.</div><div class="evd"><span class="ref">EV-8842</span></div></div>
+              <div class="ev red"><div class="t">10:43:02</div><div class="ttl">Unit enters failed state</div><div class="desc">journalctl: <span class="mono" style="color:#93c5fd">AH00526: Syntax error… DocumentRoot path does not exist</span></div><div class="evd"><span class="ref">EV-8843</span></div></div>
+              <div class="ev"><div class="t">10:43:05</div><div class="ttl">Health check fails</div><div class="desc">Probe returns 503 · anomaly rule “service unavailable after restart” triggers.</div><div class="evd"><span class="ref">EV-8845</span></div></div>
+              <div class="ev blue"><div class="t">10:44:06</div><div class="ttl">OpenClaw investigation opened</div><div class="desc">Agent queries event store, retrieves file history and compares versions.</div><div class="evd"><span class="ref g">INV-2026-114</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= FILE HISTORY ================= -->
+<div class="page" id="p-files">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · monitored files <b>148</b> · hashes <b>SHA-256</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> collecting</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Contents are never stored —<br>only hashes, metadata &amp; selected excerpts.</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>File History <span>Monitored paths · previous vs current state</span></h1>
+        <div class="actions"><div class="btn">Update baseline…</div><div class="btn primary">Compare two states</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1.25fr;flex:1;min-height:0">
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>Monitored files</h3><div class="chips"><span class="chip on">Changed: 4</span><span class="chip">148 total</span></div></div>
+          <table>
+            <tr><th>Path</th><th>State</th><th>Modified</th><th>History</th></tr>
+            <tr><td class="mono" style="color:#7dd3fc">000-default.conf</td><td><span class="sev high">changed</span></td><td class="muted mono">10:42:17</td><td class="muted">6 versions</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">deploy.sh</td><td><span class="sev crit">perm</span></td><td class="muted mono">09:58:44</td><td class="muted">3 versions</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">sshd_config</td><td><span class="sev info">ok</span></td><td class="muted mono">08:47:31</td><td class="muted">11 versions</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">nginx.conf</td><td><span class="sev med">changed</span></td><td class="muted mono">yesterday</td><td class="muted">4 versions</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">crontab</td><td><span class="sev info">ok</span></td><td class="muted mono">Dec 21</td><td class="muted">2 versions</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">hosts</td><td><span class="sev info">ok</span></td><td class="muted mono">Dec 19</td><td class="muted">2 versions</td></tr>
+          </table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="cardtable" style="flex-shrink:0">
+            <div class="ct-head"><h3 class="mono" style="font-size:12.5px">/etc/apache2/sites-enabled/000-default.conf</h3><span class="sev high">content modified</span></div>
+            <div style="padding:14px 18px">
+              <div class="grid g2" style="gap:12px">
+                <div style="background:#0a1122;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+                  <div style="font-size:10px;letter-spacing:1px;color:var(--dimmer);text-transform:uppercase;margin-bottom:8px">Previous · 08:47:31 · BL-1198</div>
+                  <div class="kv"><span class="k">SHA-256</span></div>
+                  <span class="hash mono">9f2c4e…7b1d a41e</span>
+                  <div class="kv" style="margin-top:8px"><span class="k">Size</span><span class="v">2.8 KB</span></div>
+                  <div class="kv"><span class="k">Mode / owner</span><span class="v mono">0644 · root:root</span></div>
+                </div>
+                <div style="background:#0a1122;border:1px solid #155e75;border-radius:10px;padding:12px 14px;box-shadow:0 0 16px rgba(34,211,238,.08)">
+                  <div style="font-size:10px;letter-spacing:1px;color:var(--cyan);text-transform:uppercase;margin-bottom:8px">Current · 10:42:17 · EV-8841</div>
+                  <div class="kv"><span class="k">SHA-256</span></div>
+                  <span class="hash mono">c07b1a…9c42 d9f3</span>
+                  <div class="kv" style="margin-top:8px"><span class="k">Size</span><span class="v">2.9 KB <span class="bad" style="color:#f87171;font-size:11px">+96 B</span></span></div>
+                  <div class="kv"><span class="k">Mode / owner</span><span class="v mono">0644 · root:root</span></div>
+                </div>
+              </div>
+              <div style="margin-top:12px;background:#080d1a;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+                <div style="font-size:10px;letter-spacing:1px;color:var(--dimmer);text-transform:uppercase;margin-bottom:8px">Diff · version 5 → version 6</div>
+                <div class="diffline" style="background:#0d1426;color:#8494b5">&lt;VirtualHost *:80&gt;</div>
+                <div class="diffline diff-del">- DocumentRoot /var/www/html</div>
+                <div class="diffline diff-add">+ DocumentRoot /var/www/legacy</div>
+                <div class="diffline diff-add">+ DirectoryIndex index.php</div>
+                <div class="diffline" style="background:#0d1426;color:#8494b5">  ErrorLog ${APACHE_LOG_DIR}/error.log</div>
+              </div>
+            </div>
+          </div>
+          <div class="note"><b>Chain of custody:</b> every version is immutable. Baseline updates create a new baseline record — historical snapshots are never overwritten. File <i>contents</i> are not retained; only hashes, metadata and this curated diff excerpt.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= SERVICE INTELLIGENCE ================= -->
+<div class="page" id="p-svc">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · systemd units tracked <b>11</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot amber"></span> 1 unit failed</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Restart/failure events correlate<br>with file &amp; log evidence.</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Service Intelligence <span>systemd state history &amp; associated evidence</span></h1>
+        <div class="actions"><div class="btn ghost">Refresh</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.3fr 1fr;flex:1;min-height:0">
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>Tracked services</h3><div class="chips"><span class="chip on">All 11</span><span class="chip">Failed 1</span><span class="chip">Changed 2</span></div></div>
+          <table>
+            <tr><th>Unit</th><th>Status</th><th>Last event</th><th>Restarts 24h</th><th>Evidence</th></tr>
+            <tr><td class="mono" style="color:#7dd3fc">apache2.service</td><td><span class="st"><span class="d" style="background:#f87171"></span>failed</span></td><td class="muted">10:43:02 · entered failed</td><td style="color:#fbbf24;font-weight:600">2</td><td><span class="ref">EV-8843</span></td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">nginx.service</td><td><span class="st"><span class="d" style="background:#fbbf24"></span>degraded</span></td><td class="muted">08:15:09 · 3rd failure</td><td style="color:#fbbf24;font-weight:600">3</td><td><span class="ref">EV-8712</span></td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">sshd.service</td><td><span class="st"><span class="d" style="background:#34d399"></span>active</span></td><td class="muted">Dec 21 · restarted (patch)</td><td>1</td><td><span class="ref">EV-8401</span></td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">postgresql.service</td><td><span class="st"><span class="d" style="background:#34d399"></span>active</span></td><td class="muted">—</td><td>0</td><td class="muted">—</td></tr>
+            <tr><td class="mono" style="color:#7dd3fc">cron.service</td><td><span class="st"><span class="d" style="background:#34d399"></span>active</span></td><td class="muted">—</td><td>0</td><td class="muted">—</td></tr>
+          </table>
+        </div>
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>apache2.service · status history</h3></div>
+          <div style="padding:16px 20px">
+            <div class="tl">
+              <div class="ev"><div class="t">08:02:11</div><div class="ttl">active (running)</div><div class="desc">Normal start · pid 23881</div></div>
+              <div class="ev amber"><div class="t">10:42:51</div><div class="ttl">Stopping → started</div><div class="desc">Restarted via <span class="mono">systemctl reload</span>, session pid 24098. Correlated with config change <span class="ref">EV-8841</span> (Δ 34s).</div></div>
+              <div class="ev red"><div class="t">10:43:02</div><div class="ttl">Failed (exit 1)</div><div class="desc">journal: <span class="mono" style="color:#93c5fd">AH00526 … DocumentRoot does not exist</span> — linked log evidence <span class="ref">EV-8843</span>.</div></div>
+              <div class="ev red"><div class="t">10:44:58</div><div class="ttl">Automatic restart failed</div><div class="desc">systemd restart limit reached · start-limit-hit.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= SECURITY CENTRE ================= -->
+<div class="page" id="p-sec">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · policy <b>strict-read-only</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> OpenShell: enforced</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">AI agent: 9 scoped tools<br>shell: denied · network: denied</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Security Centre <span>Explainable detections · policy enforcement</span></h1>
+        <div class="actions"><div class="btn">Detection rules</div><div class="btn primary">Start investigation</div></div>
+      </div>
+      <div class="grid g4">
+        <div class="card"><div class="accent red"></div><h3>Critical / High</h3><div class="kpi">2<small>open</small></div><div class="sub">both backed by evidence</div></div>
+        <div class="card"><div class="accent amber"></div><h3>Medium</h3><div class="kpi">5<small>open</small></div><div class="sub">1 auto-correlated</div></div>
+        <div class="card"><div class="accent blue"></div><h3>Agent denials (24h)</h3><div class="kpi">1<small>blocked</small></div><div class="sub">outside approved scope</div></div>
+        <div class="card"><div class="accent"></div><h3>Policy</h3><div class="kpi" style="font-size:19px;line-height:1.5">read-only<br><span style="font-size:12px;color:#6ee7b7">no autonomous remediation</span></div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.4fr 1fr;flex:1;min-height:0">
+        <div class="cardtable scroll">
+          <div class="ct-head"><h3>Detected anomalies</h3><div class="chips"><span class="chip on">Open 7</span><span class="chip">Rules 14</span></div></div>
+          <table>
+            <tr><th>Severity</th><th>Rule &amp; explanation</th><th>Evidence</th><th>Status</th></tr>
+            <tr><td><span class="sev crit">Critical</span></td><td><b>Executable permission change</b><div class="muted" style="font-size:11.5px;margin-top:3px">Mode 0644→0755 on /opt/app/deploy.sh — unexpected in a data directory; rule: perm_on_exec</div></td><td><span class="ref">EV-8807</span></td><td><span class="st"><span class="d" style="background:#f87171"></span>open</span></td></tr>
+            <tr><td><span class="sev high">High</span></td><td><b>Monitored config modified</b><div class="muted" style="font-size:11.5px;margin-top:3px">000-default.conf hash changed outside change window; correlated with service restart Δ34s</div></td><td><span class="ref">EV-8841</span></td><td><span class="st"><span class="d" style="background:#fbbf24"></span>investigating</span></td></tr>
+            <tr><td><span class="sev med">Medium</span></td><td><b>Repeated service failures</b><div class="muted" style="font-size:11.5px;margin-top:3px">nginx.service failed 3× in 20 min — threshold configurable (default ≥3)</div></td><td><span class="ref">EV-8712</span></td><td><span class="st"><span class="d" style="background:#f87171"></span>open</span></td></tr>
+            <tr><td><span class="sev low">Low</span></td><td><b>New file in monitored directory</b><div class="muted" style="font-size:11.5px;margin-top:3px">zz-legacy.sh created in /etc/profile.d — informational, no execution observed</div></td><td><span class="ref">EV-8766</span></td><td><span class="st"><span class="d" style="background:#34d399"></span>reviewed</span></td></tr>
+          </table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="cardtable">
+            <div class="ct-head"><h3>🛡️ OpenShell enforcement log</h3></div>
+            <div style="padding:8px 16px 14px">
+              <div class="form-row"><div><div class="lbl2 mono" style="font-size:11.5px;color:#7dd3fc">read /evidence/**</div><div class="hint">approved evidence store</div></div><span class="st"><span class="d" style="background:#34d399"></span>allowed</span></div>
+              <div class="form-row"><div><div class="lbl2 mono" style="font-size:11.5px;color:#7dd3fc">tool: compare_file_versions</div><div class="hint">scoped tool · 2.1s</div></div><span class="st"><span class="d" style="background:#34d399"></span>allowed</span></div>
+              <div class="form-row"><div><div class="lbl2 mono" style="font-size:11.5px;color:#fca5a5">read /home/*/.ssh/id_rsa</div><div class="hint">outside approved paths — denied &amp; audited</div></div><span class="st"><span class="d" style="background:#f87171"></span>denied</span></div>
+              <div class="form-row"><div><div class="lbl2 mono" style="font-size:11.5px;color:#fca5a5">exec systemctl restart apache2</div><div class="hint">remediation requires admin authorization</div></div><span class="st"><span class="d" style="background:#f87171"></span>denied</span></div>
+              <div class="form-row" style="border:none"><div><div class="lbl2 mono" style="font-size:11.5px;color:#fca5a5">net connect 10.0.0.0/8</div><div class="hint">network access not granted</div></div><span class="st"><span class="d" style="background:#f87171"></span>denied</span></div>
+            </div>
+          </div>
+          <div class="note"><b>Denied ≠ silent:</b> every blocked operation is written to the audit log with the requesting tool, target resource and policy rule — and surfaces here as evidence the administrator can review.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= REPORTS ================= -->
+<div class="page" id="p-reports">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · reports <b>9</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> hash-verified</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Each report carries a SHA-256<br>integrity hash of its own content.</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Reports <span>Evidence-based investigation output</span></h1>
+        <div class="actions"><div class="btn">Format: HTML ▾</div><div class="btn primary">Generate from INV-2026-114</div></div>
+      </div>
+      <div class="cardtable scroll">
+        <div class="ct-head"><h3>Generated reports</h3><div class="chips"><span class="chip on">All</span><span class="chip">HTML</span><span class="chip">Markdown</span><span class="chip">JSON</span></div></div>
+        <table>
+          <tr><th>Investigation</th><th>Title</th><th>Findings</th><th>Created</th><th>Integrity hash (SHA-256)</th><th></th></tr>
+          <tr><td class="mono" style="color:#7dd3fc">INV-2026-114</td><td><b>Apache configuration incident</b><div class="muted" style="font-size:11px">4 confirmed · 2 hypotheses · 1 evidence gap</div></td><td>6</td><td class="muted mono">2026-12-23 10:47</td><td><span class="hash mono">e3b0c442…f573</span></td><td><span class="btn" style="padding:5px 12px">Open</span></td></tr>
+          <tr><td class="mono" style="color:#7dd3fc">INV-2026-113</td><td><b>Permission change on deploy.sh</b><div class="muted" style="font-size:11px">1 confirmed · awaiting human verification</div></td><td>2</td><td class="muted mono">2026-12-23 09:58</td><td><span class="hash mono">7d865e9f…2b41</span></td><td><span class="btn" style="padding:5px 12px">Open</span></td></tr>
+          <tr><td class="mono" style="color:#7dd3fc">INV-2026-112</td><td><b>nginx repeated failures</b><div class="muted" style="font-size:11px">2 confirmed · 1 hypothesis</div></td><td>3</td><td class="muted mono">2026-12-23 08:20</td><td><span class="hash mono">19fa7cd1…88c0</span></td><td><span class="btn" style="padding:5px 12px">Open</span></td></tr>
+          <tr><td class="mono" style="color:#7dd3fc">INV-2026-111</td><td><b>Weekly monitored-scope review</b><div class="muted" style="font-size:11px">0 findings · informational</div></td><td>0</td><td class="muted mono">2026-12-21 18:00</td><td><span class="hash mono">b5bb9db4…09ae</span></td><td><span class="btn" style="padding:5px 12px">Open</span></td></tr>
+        </table>
+        <div class="pager"><span>4 of 9 reports · retention 90 days · deletable only by explicit admin action</span></div>
+      </div>
+      <div class="note"><b>Disclaimer included in every report:</b> AI-generated causal explanations are hypotheses unless marked <i>confirmed</i> and require human verification before any remediation decision.</div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= SETTINGS ================= -->
+<div class="page" id="p-settings">
+  <div class="topbar">
+    <div class="logo"><div class="mark">T</div>TraceOS <span class="tag">FORENSICS</span></div>
+    <div class="host">host <b>lab-kali-01</b> · admin <b>sa@lab</b></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span> config synced</div><div class="avatar">SA</div>
+  </div>
+  <div class="body">
+    <nav class="side">
+      <div class="sec">Investigation</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> Overview</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Event Explorer <span class="badge">12,847</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Investigation Centre <span class="badge">3</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg> File History</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg> Service Intelligence</div>
+      <div class="sec">Defense</div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Security Centre <span class="badge red">2</span></div>
+      <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/></svg> Reports</div>
+      <div class="nav on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg> Settings</div>
+      <div class="foot">Sensitive settings require<br>re-authentication to modify.</div>
+    </nav>
+    <main>
+      <div class="head">
+        <h1>Settings <span>Monitoring scope · integrations · security</span></h1>
+        <div class="actions"><div class="btn ghost">Discard</div><div class="btn primary">Save changes</div></div>
+      </div>
+      <div class="grid g3" style="flex:1;min-height:0;align-content:start">
+        <div class="card">
+          <div class="sec-h">Monitoring scope</div>
+          <div class="form-row"><div><div class="lbl2">Approved directories</div><div class="hint">never the whole filesystem</div></div><span class="v" style="font-weight:600">6</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px">
+            <span class="path">/etc/apache2</span><span class="path">/etc/ssh</span><span class="path">/etc/nginx</span><span class="path">/opt/app</span><span class="path">/var/www/html</span><span class="path">/etc/profile.d</span>
+          </div>
+          <div class="form-row"><div class="lbl2">Monitored services</div><span class="v" style="font-weight:600">11 units</span></div>
+          <div class="form-row"><div class="lbl2">Collection interval</div><span class="v mono">15s</span></div>
+          <div class="form-row" style="border:none"><div><div class="lbl2">Full-disk sweeps</div><div class="hint">explicitly disabled</div></div><div class="toggle off"></div></div>
+        </div>
+        <div class="card">
+          <div class="sec-h">OpenClaw integration</div>
+          <div class="form-row"><div><div class="lbl2">Orchestrator</div><div class="hint">investigation agent</div></div><span class="st"><span class="d" style="background:#34d399"></span>connected</span></div>
+          <div class="form-row"><div><div class="lbl2">Scoped tools</div><div class="hint">no shell · no network</div></div><span class="v mono">9</span></div>
+          <div class="form-row"><div><div class="lbl2">Correlation window</div></div><span class="v mono">120s</span></div>
+          <div class="form-row"><div><div class="lbl2">Auto-open investigations</div><div class="hint">on High+ anomaly</div></div><div class="toggle"></div></div>
+          <div class="form-row" style="border:none"><div><div class="lbl2">Autonomous remediation</div><div class="hint">always requires admin approval</div></div><div class="toggle off"></div></div>
+        </div>
+        <div class="card">
+          <div class="sec-h">Evidence &amp; security</div>
+          <div class="form-row"><div><div class="lbl2">Retention policy</div><div class="hint">no silent deletion</div></div><span class="v mono">90 days</span></div>
+          <div class="form-row"><div><div class="lbl2">Hash algorithm</div></div><span class="v mono">SHA-256</span></div>
+          <div class="form-row"><div><div class="lbl2">OpenShell boundary</div><div class="hint">least-privilege execution</div></div><span class="st"><span class="d" style="background:#34d399"></span>enforced</span></div>
+          <div class="form-row"><div><div class="lbl2">Audit logging</div><div class="hint">incl. agent denials</div></div><div class="toggle"></div></div>
+          <div class="form-row" style="border:none"><div><div class="lbl2">API authentication</div><div class="hint">token + rate limiting</div></div><div class="toggle"></div></div>
+        </div>
+      </div>
+      <div class="note"><b>Prompt-injection defense:</b> collected evidence (log lines, filenames, process arguments) is rendered as inert data — instructions embedded in it can never alter agent permissions or collection policy.</div>
+    </main>
+  </div>
+</div>
+
+<script>
+  const m = location.search.match(/page=([\w-]+)/);
+  if (m) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const t = document.getElementById('p-' + m[1]);
+    if (t) t.classList.add('active');
+  }
+</script>
+</body>
+</html>

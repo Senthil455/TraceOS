@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1920px;height:1080px;overflow:hidden}
+  body{background:radial-gradient(1200px 700px at 50% 55%,#0d1730 0%,#070b16 62%,#05070f 100%);
+       font-family:"Segoe UI",Inter,system-ui,sans-serif;color:#dbe4f5;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(59,130,246,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.05) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(900px 600px at 50% 55%,#000 30%,transparent 75%)}
+  h1{font-size:84px;font-weight:800;letter-spacing:-1.5px;text-align:center;line-height:1.15;
+     background:linear-gradient(92deg,#e2e8f0 25%,#7dd3fc 65%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin-top:34px;font-size:36px;color:#94a3b8;max-width:1300px;text-align:center;line-height:1.55}
+  .sub b{color:#22d3ee;font-weight:700}
+  .cards{margin-top:70px;display:flex;gap:28px}
+  .c{width:360px;background:rgba(14,21,38,.9);border:1px solid #1c2742;border-radius:18px;padding:30px 32px;text-align:left}
+  .c .ic{font-size:40px}
+  .c h3{font-size:26px;margin:16px 0 10px;color:#e2e8f0;font-weight:700}
+  .c p{font-size:20px;color:#8494b5;line-height:1.5}
+  .c.a{border-color:#155e75;box-shadow:0 0 34px rgba(34,211,238,.12) inset}
+  .tag{margin-top:66px;font-size:26px;letter-spacing:5px;text-transform:uppercase;color:#5c6b8c}
+  .tag b{color:#7dd3fc}
+  .tl{position:absolute;bottom:0;left:0;right:0;height:6px;
+      background:linear-gradient(90deg,transparent,#3b82f6 30%,#22d3ee 70%,transparent)}
+</style></head><body>
+  <div class="grid"></div>
+  <h1>Confirmed facts. Labelled hypotheses.<br>A timeline you can verify.</h1>
+  <div class="sub">The OpenClaw agent investigates through <b>9 scoped tools</b>, cites stored evidence for every claim, and hands the human a report — never an unverified verdict.</div>
+  <div class="cards">
+    <div class="c a"><div class="ic">🧰</div><h3>Investigate</h3><p>Agent queries real stored evidence, compares historical states, correlates events.</p></div>
+    <div class="c"><div class="ic">🔐</div><h3>Respect boundaries</h3><p>OpenShell blocks anything outside approved scope — denials become evidence.</p></div>
+    <div class="c"><div class="ic">📄</div><h3>Report &amp; verify</h3><p>Hash-sealed reports with evidence references and explicit uncertainty.</p></div>
+  </div>
+  <div class="tag">TraceOS · <b>OpenClaw Challenge: Round 2</b></div>
+  <div class="tl"></div>
+</body></html>

@@ -403,6 +403,9 @@ class FileCollector:
         }
         return result
 
+    def collect(self, db: Session) -> CollectorResult:
+        return self.scan(db)
+
     def capture_baseline(self, db: Session, *, name: str, note: str, created_by: str) -> Baseline:
         """Capture an immutable baseline of current files. Explicitly requested by an administrator or first start."""
         values = get_all_settings(db)
