@@ -22,6 +22,7 @@ from .entities import (
     ServiceObservation,
     ServiceState,
     SystemMetric,
+    new_id,
 )
 
 __all__ = [
@@ -48,4 +49,5 @@ __all__ = [
     "ServiceObservation",
     "ServiceState",
     "SystemMetric",
+    "new_id",
 ]
