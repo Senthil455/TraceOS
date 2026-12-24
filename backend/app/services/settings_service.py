@@ -57,7 +57,6 @@ def default_settings(settings: Settings | None = None) -> dict[str, Any]:
         "openclaw_agent": settings.openclaw_agent,
         "openclaw_timeout_seconds": settings.openclaw_timeout_seconds,
         "openclaw_local": settings.openclaw_local,
-        "served_timezone_label": settings.timezone if hasattr(settings, "timezone") else "UTC",
     }
 
 

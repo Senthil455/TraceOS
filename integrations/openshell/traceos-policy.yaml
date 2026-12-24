@@ -1,0 +1,26 @@
+version: 1
+
+# TraceOS read-only investigation boundary for NVIDIA OpenShell.
+# Review every path before use. The evidence mount used by the sandbox must be
+# bind-mounted read-only at /srv/traceos/evidence on the Linux host.
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /usr/local
+    - /bin
+    - /lib
+    - /lib64
+    - /srv/traceos/evidence
+  read_write:
+    - /tmp
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+# No network rules: OpenShell denies outbound network access by default.
+network_policies: {}
