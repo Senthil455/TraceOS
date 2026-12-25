@@ -12,15 +12,17 @@ from ..config import Settings, get_settings
 PROTECTED_BASENAMES = {
     ".env",
     ".env.local",
+    ".npmrc",
     "admin_token",
     "traceos.db",
     "traceos.db-wal",
     "traceos.db-shm",
     "id_rsa",
     "id_ed25519",
+    "id_ecdsa",
     "authorized_keys",
 }
-PROTECTED_PATTERNS = ("*.pem", "*.key", "*.p12", "*.pfx", "*admin_token*", "traceos.db*")
+PROTECTED_PATTERNS = (".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*admin_token*", "traceos.db*", "*.sqlite", "*.sqlite3", "*.sqlite-wal", "*.sqlite-shm")
 
 
 class ToolAccessDenied(PermissionError):

@@ -46,7 +46,7 @@ class AnomalyUpdate(BaseModel):
 
 class BoundaryProbe(BaseModel):
     path: str = Field(min_length=1, max_length=1000)
-    tool: Literal["get_file_history", "compare_file_versions", "search_authorized_logs"] = "get_file_history"
+    tool: Literal["get_file_history", "compare_file_versions"] = "get_file_history"
 
 
 class ReportCreate(BaseModel):
@@ -69,7 +69,7 @@ class SettingsUpdate(BaseModel):
     monitored_log_files: list[str] | None = Field(default=None, max_length=100)
     monitored_services: list[str] | None = Field(default=None, max_length=200)
     process_services: list[ProcessServiceConfig] | None = Field(default=None, max_length=50)
-    service_file_map: dict[str, list[str]] | None = None
+    service_file_map: dict[str, list[str]] | None = Field(default=None, max_length=200)
     collection_interval_seconds: int | None = Field(default=None, ge=2, le=3600)
     correlation_window_seconds: int | None = Field(default=None, ge=30, le=86400)
     retention_days: int | None = Field(default=None, ge=1, le=3650)
@@ -108,6 +108,16 @@ class SettingsUpdate(BaseModel):
             if not name or len(name) > 256 or "\x00" in name:
                 raise ValueError("Service names must be 1-256 characters")
             clean.append(name)
+        return clean
+
+    @field_validator("openclaw_agent")
+    @classmethod
+    def valid_openclaw_agent(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        clean = value.strip()
+        if not clean or len(clean) > 64 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-" for ch in clean):
+            raise ValueError("openclaw_agent must contain only letters, digits, dot, underscore or hyphen (1-64 characters)")
         return clean
 
     @field_validator("anomaly_thresholds")

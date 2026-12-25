@@ -15,17 +15,24 @@ from sqlalchemy import text
 
 from .api.routes import dashboard, events, files, investigations, reports, security, services, settings as settings_routes, system
 from .collectors.manager import collector_manager
-from .config import get_settings
+from .config import get_settings, validate_production_settings
 from .core.logging import configure_logging
 from .core.rate_limit import RateLimitMiddleware
 from .core.security import ToolAccessDenied, load_admin_token
-from .database import SessionLocal, init_db
+from .database import SessionLocal, assert_database_at_head, init_db
 from .services.settings_service import get_setting
 
 settings = get_settings()
 configure_logging(settings.log_level)
 logger = logging.getLogger("traceos.main")
 _scheduler_task: asyncio.Task | None = None
+
+
+SPA_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+)
 
 
 async def _scheduler_loop(stop_event: asyncio.Event) -> None:
@@ -50,7 +57,11 @@ async def _scheduler_loop(stop_event: asyncio.Event) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global _scheduler_task
-    init_db()
+    validate_production_settings(settings)
+    if settings.env.strip().lower() == "production":
+        assert_database_at_head()
+    else:
+        init_db()
     token, source = load_admin_token(settings)
     logger.info("TraceOS starting. Admin token source: %s (token value is never logged).", source)
     stop_event = asyncio.Event()
@@ -100,10 +111,16 @@ async def request_context(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    response.headers["Cache-Control"] = "no-store"
     # API responses and SPA assets do not need inline scripts. Report HTML is returned as an attachment.
     if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    else:
+        response.headers["Content-Security-Policy"] = SPA_CSP
+        if request.url.path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-store"
     logger.info(
         "request",
         extra={"event": "http.request", "request_id": request_id, "method": request.method, "path": request.url.path, "status": response.status_code, "duration_ms": duration_ms, "client": request.client.host if request.client else None},

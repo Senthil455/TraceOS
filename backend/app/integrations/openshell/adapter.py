@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ...config import PROJECT_ROOT, Settings, get_settings
+from ..subprocess_env import safe_subprocess_env
 
 logger = logging.getLogger("traceos.openshell")
 
@@ -66,7 +67,7 @@ class OpenShellAdapter:
 
         version = None
         try:
-            proc = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=8, check=False, shell=False, cwd=str(PROJECT_ROOT))
+            proc = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=8, check=False, shell=False, cwd=str(PROJECT_ROOT), env=safe_subprocess_env())
             output = (proc.stdout or proc.stderr or "").strip()
             version = output.splitlines()[0][:200] if output else ("unknown" if proc.returncode == 0 else None)
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -84,6 +85,7 @@ class OpenShellAdapter:
                     check=False,
                     shell=False,
                     cwd=str(PROJECT_ROOT),
+                    env=safe_subprocess_env(),
                 )
                 combined = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
                 lint_output = combined[:1200]

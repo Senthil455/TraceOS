@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..core.security import sha256_file
+from ..core.security import is_protected_path, sha256_file
 from ..models import Baseline, BaselineEntry, FileChange, FileSnapshot, FileState
 from ..services.event_service import add_event
 from ..services.settings_service import get_all_settings, validate_monitored_directories
@@ -92,15 +92,15 @@ class FileCollector:
                 dirnames[:] = [
                     d
                     for d in dirnames
-                    if d not in SKIP_DIRECTORY_NAMES and not (current_path / d).is_symlink()
+                    if d not in SKIP_DIRECTORY_NAMES and not (current_path / d).is_symlink() and not is_protected_path(current_path / d)
                 ]
                 for filename in filenames:
                     path = current_path / filename
-                    if path.is_symlink():
+                    if path.is_symlink() or is_protected_path(path):
                         continue
                     try:
                         resolved = path.resolve(strict=True)
-                        if not is_within(resolved, root):
+                        if not is_within(resolved, root) or is_protected_path(resolved):
                             continue
                         st = path.stat()
                     except OSError:

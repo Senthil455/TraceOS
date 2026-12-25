@@ -18,6 +18,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.window_seconds = window_seconds
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._requests = 0
+
+    def _prune(self, now: float) -> None:
+        stale = [key for key, bucket in self._hits.items() if not bucket or now - bucket[-1] > self.window_seconds]
+        for key in stale:
+            self._hits.pop(key, None)
 
     async def dispatch(self, request: Request, call_next):
         if not request.url.path.startswith("/api/") or request.url.path == "/api/health":
@@ -25,6 +31,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         client = request.client.host if request.client else "unknown"
         now = time.monotonic()
         with self._lock:
+            self._requests += 1
+            if self._requests % 500 == 0 or len(self._hits) > 5000:
+                self._prune(now)
             bucket = self._hits[client]
             while bucket and now - bucket[0] > self.window_seconds:
                 bucket.popleft()

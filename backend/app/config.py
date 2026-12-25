@@ -82,6 +82,35 @@ class Settings(BaseSettings):
         return unique
 
 
+def validate_production_settings(settings: Settings) -> None:
+    """Fail fast on unsafe or incomplete production configuration."""
+    if settings.env.strip().lower() != "production":
+        return
+    problems: list[str] = []
+    token = (settings.admin_token or "").strip()
+    if not token:
+        problems.append("TRACEOS_ADMIN_TOKEN must be set in production. Do not rely on the auto-generated token file.")
+    elif len(token) < 32:
+        problems.append("TRACEOS_ADMIN_TOKEN must be at least 32 characters in production.")
+    raw_roots = [item.strip() for item in settings.allowed_roots.split(";") if item.strip()]
+    if not raw_roots:
+        problems.append("TRACEOS_ALLOWED_ROOTS must list at least one approved absolute directory in production.")
+    for item in raw_roots:
+        candidate = Path(item).expanduser()
+        if not candidate.is_absolute():
+            problems.append(f"TRACEOS_ALLOWED_ROOTS entry is not absolute: {item}")
+            continue
+        resolved = candidate.resolve(strict=False)
+        if resolved == Path(resolved.anchor):
+            problems.append(f"TRACEOS_ALLOWED_ROOTS must not include a filesystem root: {item}")
+    if "*" in settings.cors_origin_list:
+        problems.append("TRACEOS_CORS_ORIGINS must not contain a wildcard in production.")
+    if settings.database_url and settings.database_url.strip().lower() in {"sqlite://", "sqlite:///:memory:", "sqlite://"}:
+        problems.append("TRACEOS_DATABASE_URL must point to durable storage in production.")
+    if problems:
+        raise RuntimeError("TraceOS production configuration is invalid:\n- " + "\n- ".join(problems))
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     settings = Settings()

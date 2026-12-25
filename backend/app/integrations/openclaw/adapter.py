@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ...config import PROJECT_ROOT, Settings, get_settings
+from ..subprocess_env import safe_subprocess_env
 
 logger = logging.getLogger("traceos.openclaw")
 
@@ -69,12 +70,22 @@ class OpenClawAdapter:
             return candidate
         return shutil.which(candidate)
 
+    def _child_env(self) -> dict[str, str]:
+        extra: dict[str, str] = {}
+        data_dir = getattr(self.settings, "resolved_data_dir", None)
+        if data_dir is not None:
+            extra["TRACEOS_DATA_DIR"] = str(data_dir)
+        env_name = getattr(self.settings, "env", None)
+        if env_name:
+            extra["TRACEOS_ENV"] = str(env_name)
+        return safe_subprocess_env(extra)
+
     def detect(self) -> OpenClawStatus:
         binary = self._binary()
         if not binary:
             return OpenClawStatus(available=False, binary=None, version=None, error="OpenClaw CLI was not found on PATH.")
         try:
-            proc = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=10, check=False, shell=False, cwd=str(PROJECT_ROOT))
+            proc = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=10, check=False, shell=False, cwd=str(PROJECT_ROOT), env=self._child_env())
         except (OSError, subprocess.TimeoutExpired) as exc:
             return OpenClawStatus(available=False, binary=binary, version=None, error=f"OpenClaw version check failed: {exc}")
         if proc.returncode != 0:
@@ -107,6 +118,7 @@ class OpenClawAdapter:
                 check=False,
                 shell=False,
                 cwd=str(PROJECT_ROOT),
+                env=self._child_env(),
             )
         except subprocess.TimeoutExpired as exc:
             raise OpenClawError(f"OpenClaw agent exceeded the {timeout_seconds + 30}s process deadline.") from exc

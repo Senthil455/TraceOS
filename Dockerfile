@@ -13,7 +13,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     TRACEOS_ENV=production \
     TRACEOS_DATA_DIR=/app/backend/data \
-    TRACEOS_ALLOWED_ROOTS=/app/backend/data/demo_lab \
     TRACEOS_HOST=0.0.0.0 \
     TRACEOS_PORT=8000
 
@@ -37,7 +36,7 @@ COPY scripts/ scripts/
 COPY --from=frontend-build /build/frontend/dist frontend/dist
 
 # The data volume must be writable by the non-root user.
-RUN mkdir -p backend/data/reports backend/data/demo_lab \
+RUN mkdir -p backend/data/reports \
     && chown -R traceos:traceos backend/data
 
 USER traceos
@@ -48,4 +47,5 @@ VOLUME ["/app/backend/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)" || exit 1
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# The entrypoint runs Alembic migrations before starting Uvicorn.
+CMD ["sh", "/app/scripts/docker-entrypoint.sh"]

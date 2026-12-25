@@ -62,6 +62,9 @@ def test_openclaw_adapter_uses_documented_cli_and_parses_envelope(monkeypatch):
     assert "--local" in cmd and cmd[cmd.index("--timeout") + 1] == "45"
     assert captured["kwargs"]["input"] == "Please investigate."
     assert captured["kwargs"]["shell"] is False
+    child_env = captured["kwargs"]["env"]
+    assert "TRACEOS_ADMIN_TOKEN" not in child_env
+    assert child_env.get("TRACEOS_ENV") is None or child_env.get("TRACEOS_ENV") == "test"
     assert result["final"] == '{"summary":"done"}'
     assert result["model"] == "test-model" and result["provider"] == "test-provider" and result["session_id"] == "sess-1"
 

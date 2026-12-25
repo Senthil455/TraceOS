@@ -9,14 +9,19 @@ services:
     environment:
       TRACEOS_ENV: production
       TRACEOS_DATA_DIR: /app/backend/data
-      # Set a long random token here or in a .env file. Never bake it into the image.
-      TRACEOS_ADMIN_TOKEN: ${TRACEOS_ADMIN_TOKEN:-}
-      # Linux production: replace with real approved evidence roots separated by semicolons.
-      TRACEOS_ALLOWED_ROOTS: ${TRACEOS_ALLOWED_ROOTS:-/app/backend/data/demo_lab}
+      # Compose fails early if these required production values are missing.
+      TRACEOS_ADMIN_TOKEN: ${TRACEOS_ADMIN_TOKEN:?Set TRACEOS_ADMIN_TOKEN to a random value of at least 32 characters}
+      TRACEOS_ALLOWED_ROOTS: ${TRACEOS_ALLOWED_ROOTS:?Set TRACEOS_ALLOWED_ROOTS to approved absolute directories separated by semicolons}
+      TRACEOS_LOG_LEVEL: ${TRACEOS_LOG_LEVEL:-INFO}
       TRACEOS_SCHEDULER_ENABLED: "true"
+      TRACEOS_DATABASE_URL: ${TRACEOS_DATABASE_URL:-}
       TRACEOS_OPENCLAW_BIN: ${TRACEOS_OPENCLAW_BIN:-openclaw}
+      TRACEOS_OPENCLAW_AGENT: ${TRACEOS_OPENCLAW_AGENT:-traceos}
+      TRACEOS_OPENCLAW_TIMEOUT_SECONDS: ${TRACEOS_OPENCLAW_TIMEOUT_SECONDS:-120}
+      TRACEOS_OPENCLAW_LOCAL: ${TRACEOS_OPENCLAW_LOCAL:-true}
       TRACEOS_OPENSHELL_BIN: ${TRACEOS_OPENSHELL_BIN:-openshell}
-      TRACEOS_CORS_ORIGINS: ""
+      TRACEOS_CORS_ORIGINS: ${TRACEOS_CORS_ORIGINS:-}
+      TRACEOS_FORWARDED_ALLOW_IPS: ${TRACEOS_FORWARDED_ALLOW_IPS:-127.0.0.1}
     volumes:
       - traceos_data:/app/backend/data
     read_only: true
@@ -28,6 +33,12 @@ services:
       - ALL
     pids_limit: 256
     mem_limit: 1g
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   traceos_data:
