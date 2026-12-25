@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -69,8 +70,18 @@ def overview(db: Session = Depends(get_db)) -> dict[str, Any]:
     file_states = db.scalars(select(FileState)).all()
     coverage_dirs = []
     for directory in values.get("monitored_directories", []):
-        prefix = str(directory).rstrip("/\\") + "/"
-        present = sum(1 for state in file_states if state.status == "present" and (state.file_path + "/").startswith(prefix))
+        root = os.path.normcase(os.path.abspath(str(directory)))
+        present = 0
+        for state in file_states:
+            if state.status != "present":
+                continue
+            target = os.path.normcase(os.path.abspath(state.file_path))
+            try:
+                if os.path.commonpath([root, target]) == root and target != root:
+                    present += 1
+            except ValueError:
+                # Different drives on Windows: not inside this directory.
+                continue
         coverage_dirs.append({"path": directory, "files_present": present})
 
     last_collection = status.get("last_collection") or {}

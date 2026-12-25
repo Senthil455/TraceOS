@@ -224,7 +224,7 @@ OpenClaw was **not installed** in the build environment. TraceOS does not claim 
 - `backend/app/integrations/openclaw/adapter.py`: invokes documented `openclaw agent` syntax and parses the JSON envelope. Unit tests cover the command arguments, envelope parsing and error paths.
 - `integrations/openclaw/skills/traceos-investigator/SKILL.md`: workflow and output schema for the agent.
 - `integrations/openclaw/openclaw.traceos.json5`: config fragment with MCP server, an agent allowlist of only `traceos__*`, explicit denial of shell/filesystem/browser/messaging tools, and skill loading.
-- Hosted summing: when OpenClaw is used, the engine validates its JSON draft, rejects findings/explanations that cite no valid stored event ID, keeps deterministic confirmed changes/timeline/hashes, and clamps confidence to what the evidence supports.
+- AI output merging: when OpenClaw is used, the engine validates its JSON draft, rejects findings/explanations that cite no valid stored event ID, keeps deterministic confirmed changes/timeline/hashes, and clamps confidence to what the evidence supports.
 
 ### Setup sketch (Linux)
 
@@ -331,7 +331,7 @@ Covered by tests:
 
 Not tested here: live OpenClaw agent turn, OpenShell policy lint or sandbox enforcement, Docker build/run, Linux systemd collector, PostgreSQL.
 
-Frontend check: `cd frontend && npm run build` completed successfully.
+Frontend check: `cd frontend && npm run build` completed successfully. A headless Chrome/Playwright smoke run logged in with the real token, loaded all eight routes and opened an event drawer, an investigation, a file comparison and a denied boundary probe. It recorded zero page errors and zero console errors. Screenshots from that run are in `backend/data/ui_shots/`.
 
 ## 15. Security model
 

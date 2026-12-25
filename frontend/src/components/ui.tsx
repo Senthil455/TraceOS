@@ -115,7 +115,7 @@ export function StatCard({ label, value, sub, icon, tone = 'cyan' }: { label: st
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p>
         <p className="mt-1 text-2xl font-semibold tracking-tight text-white">{value}</p>
-        {sub && <p className="mt-1 truncate text-xs text-slate-400">{sub}</p>}
+        {sub && <p className="mt-1 text-xs leading-snug text-slate-400">{sub}</p>}
       </div>
     </div>
   );

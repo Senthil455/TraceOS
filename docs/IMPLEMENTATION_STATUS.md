@@ -22,7 +22,7 @@ This page separates what is implemented and tested from optional integrations an
 | Application tool guard | Implemented and tested | Real allowed/denied probe, protected names, symlink-safe root checks, hash-chained ledger. Clearly labelled as not OpenShell. |
 | Reports HTML / Markdown / JSON / PDF | Implemented and tested | Generated from real evidence; download hash and verify; tamper detection tested. |
 | Authentication, validation, audit, rate limit | Implemented and tested | Single admin bearer token; 600 req/min in-process limiter. |
-| React dashboard, 8 pages | Implemented; production build passes | TypeScript compile and Vite build pass. Visual/browser review was not fully performed in the build environment. |
+| React dashboard, 8 pages | Implemented; production build passes; browser smoke passed | Headless Chrome/Playwright run logged in and loaded all 8 routes, the event drawer, investigation detail, file comparison and a denied boundary probe with zero page/console errors. Screenshots are in `backend/data/ui_shots/`. |
 | Apache lab demonstration | Implemented and run successfully | Real local lab process + synthetic log fixture; labelled synthetic. Produced sealed reports with fallback engine label. |
 | Dockerfile / Compose | Provided; not built | Docker was not available in the build environment. |
 | PostgreSQL support | Modular SQLAlchemy layer; not tested | No driver installed or integration test run. |
