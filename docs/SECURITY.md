@@ -8,7 +8,7 @@ It is **not** a hardened multi-tenant SOC platform, a kernel sandbox by itself, 
 
 ## Trust boundaries
 
-1. **Admin browser → API.** Bearer token, strict CORS origins, Pydantic validation, 600 requests/minute in-process rate limit, audit logs. In production, put the API behind HTTPS and a reverse proxy. Default bind is `127.0.0.1`.
+1. **Admin browser → API.** Bearer token, strict CORS origins, Pydantic validation, 600 requests/minute in-process rate limit, audit logs, security headers and a strict Content-Security-Policy for both the API and SPA. In production, put the API behind HTTPS and a reverse proxy. Default bind is `127.0.0.1`. Production startup rejects a missing/short token, missing or unsafe allowed roots, wildcard CORS and an unmigrated database. `/api/docs` and `/api/openapi.json` are disabled in production.
 2. **API/engine → host evidence.** Collectors read only configured paths/services/logs. Settings paths must be inside `TRACEOS_ALLOWED_ROOTS`. Symlinked directories are not followed; files are hashed read-only. The API never exposes a shell, service restart, edit or delete route.
 3. **Agent → TraceOS evidence.** OpenClaw receives only the MCP tools in `backend/mcp_server.py`. No shell, filesystem, browser, messaging or network tool is registered. Tool arguments are JSON-Pydantic validated by MCP/FastMCP and clamped in the evidence store.
 4. **Evidence content → model.** Collected log lines, filenames, diffs and process arguments are untrusted data. Log lines and file excerpts are stored as data, not instructions. The prompt and skill explicitly forbid following instructions found in evidence. The report merge rejects AI findings and explanations that cite no stored event ID; the deterministic timeline and confirmed changes cannot be replaced by the model.
@@ -20,7 +20,8 @@ Implemented in `backend/app/core/security.py` and `backend/app/engine/evidence_s
 
 - Every file tool resolves the requested path (including symlinks) and requires it to be inside an authorized root derived from monitored directories, log-source parents and mapped file parents.
 - Filesystem roots cannot be configured as monitored directories.
-- Protected names are denied even inside roots: `.env`, `.env.local`, `admin_token`, `traceos.db*`, `id_rsa`, `id_ed25519`, `authorized_keys`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*admin_token*`.
+- Protected names are denied even inside roots: `.env`, `.env.*`, `.npmrc`, `admin_token`, `traceos.db*`, `*.sqlite*`, `id_rsa`, `id_ed25519`, `id_ecdsa`, `authorized_keys`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*admin_token*`. The collector skips these files and protected directories entirely. The application data directory (except the explicit development demo lab) cannot be added as monitoring scope.
+- Log sources and service-to-file mappings pass the same protected-path and data-directory checks.
 - Denials raise `ToolAccessDenied`. The MCP server returns `{"error": "access_denied", "recorded": true}` and never returns evidence from that path.
 - Allowed and denied tool calls are appended to `security_events`. Each record contains `previous_hash` and `record_hash`, forming a SHA-256 hash chain. The Security Centre verifies the chain and shows any broken record.
 - The boundary probe calls the same guard with `record_allowed=True`, so the UI can demonstrate a real allowed read and a real recorded denial.
@@ -33,7 +34,8 @@ Implemented in `backend/app/core/security.py` and `backend/app/engine/evidence_s
 - Token checks use `hmac.compare_digest`.
 - The API never returns the token. Logs say only where it came from.
 - OpenClaw credentials stay in OpenClaw's config/secret mechanism, not in TraceOS source or settings.
-- Integration adapters call executables with argument arrays and `shell=False`. No user-supplied command string is executed.
+- Integration adapters call executables with argument arrays and `shell=False`. No user-supplied command string is executed. Child processes receive only an allowlist of non-secret environment variables; `TRACEOS_ADMIN_TOKEN` is not passed to OpenClaw or OpenShell.
+- Agent IDs are validated to a safe character set before use.
 
 ## Data protection
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+import time
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
+import app.main as main_module
 from app.config import Settings, validate_production_settings
 from app.engine.baseline import create_baseline
 from app.models import BaselineEntry, FileSnapshot
@@ -84,6 +87,37 @@ def test_baseline_and_scan_skip_protected_files(db, lab_dir):
     snapshots = db.scalars(select(FileSnapshot)).all()
     assert all("do-not-store-this-secret" not in (snapshot.content_excerpt or "") for snapshot in snapshots)
     assert all("BEGIN PRIVATE KEY" not in (snapshot.content_excerpt or "") for snapshot in snapshots)
+
+
+def test_scheduler_cancellation_waits_for_running_cycle_before_closing_session(monkeypatch):
+    state: dict[str, float | bool] = {"finished": 0.0, "closed": 0.0, "closed_early": False}
+
+    class FakeSession:
+        def close(self) -> None:
+            state["closed"] = time.monotonic()
+            if not state["finished"]:
+                state["closed_early"] = True
+
+    def slow_cycle(db, *, trigger: str = "scheduled"):
+        time.sleep(0.2)
+        state["finished"] = time.monotonic()
+        return {"status": "ok"}
+
+    monkeypatch.setattr(main_module, "SessionLocal", lambda: FakeSession())
+    monkeypatch.setattr(main_module.collector_manager, "run_cycle", slow_cycle)
+    monkeypatch.setattr(main_module, "get_setting", lambda db, key, default=None: 60)
+
+    async def scenario() -> None:
+        stop = asyncio.Event()
+        task = asyncio.create_task(main_module._scheduler_loop(stop))
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert state["finished"] > 0 and state["closed"] >= state["finished"]
+    assert state["closed_early"] is False
 
 
 def test_security_headers_and_boundary_probe_schema(client, auth_headers):

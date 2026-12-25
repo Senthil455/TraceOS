@@ -4,7 +4,8 @@ This page separates what is implemented and tested from optional integrations an
 
 | Capability | Status | Evidence / limits |
 | --- | --- | --- |
-| FastAPI backend, SQLite, Alembic migrations | Implemented and tested | 21 tests passed; two Alembic revisions applied cleanly on a fresh DB. |
+| FastAPI backend, SQLite, Alembic migrations | Implemented and tested | 26 tests passed, 1 skipped; two Alembic revisions applied cleanly on a fresh DB; production startup checks Alembic head. |
+| Production config and deployment hardening | Implemented and tested | Production rejects weak/missing token, missing/unsafe roots, wildcard CORS and unmigrated DB; Docker/start scripts migrate; compose fails early without secrets; startup smoke passed in a temp environment. |
 | File observation with SHA-256 snapshots | Implemented and tested | Baseline, modify, delete, new file tests; real file collector. |
 | Permission/ownership change detection | Implemented; POSIX permission test skipped on Windows | Metadata change detection is cross-platform; real `chmod` test runs on POSIX. Snapshot metadata comparison test passes on all platforms. |
 | Historical baselines and snapshot comparison | Implemented and tested | Additive baselines, retained snapshots, redacted unified diff. |
@@ -22,9 +23,9 @@ This page separates what is implemented and tested from optional integrations an
 | Application tool guard | Implemented and tested | Real allowed/denied probe, protected names, symlink-safe root checks, hash-chained ledger. Clearly labelled as not OpenShell. |
 | Reports HTML / Markdown / JSON / PDF | Implemented and tested | Generated from real evidence; download hash and verify; tamper detection tested. |
 | Authentication, validation, audit, rate limit | Implemented and tested | Single admin bearer token; 600 req/min in-process limiter. |
-| React dashboard, 8 pages | Implemented; production build passes; browser smoke passed | Headless Chrome/Playwright run logged in and loaded all 8 routes, the event drawer, investigation detail, file comparison and a denied boundary probe with zero page/console errors. Screenshots are in `backend/data/ui_shots/`. |
+| React dashboard, 8 pages | Implemented; production build passes; browser smoke passed under CSP | React Router 7.18.8, Vite 8.4.6, `npm audit` 0 vulnerabilities. Headless Chrome/Playwright run logged in and loaded all 8 routes, the event drawer, investigation detail, file comparison and a denied boundary probe with zero page/console errors. Screenshots are in `backend/data/ui_shots/`. |
 | Apache lab demonstration | Implemented and run successfully | Real local lab process + synthetic log fixture; labelled synthetic. Produced sealed reports with fallback engine label. |
-| Dockerfile / Compose | Provided; not built | Docker was not available in the build environment. |
+| Dockerfile / Compose | Provided and hardened; not built | Docker was not available in the build environment. Compose requires token and allowed roots, rotates logs, and the entrypoint runs migrations. |
 | PostgreSQL support | Modular SQLAlchemy layer; not tested | No driver installed or integration test run. |
 | Retention cleanup | Configurable but intentionally inactive | No evidence deletion. |
 
@@ -32,7 +33,13 @@ This page separates what is implemented and tested from optional integrations an
 
 ```text
 cd backend && python -m pytest -q
-=> 21 passed, 1 skipped
+=> 26 passed, 1 skipped
+
+cd frontend && npm audit
+=> 0 vulnerabilities
+
+python scripts/prod_smoke.py  (isolated production startup smoke)
+=> all production smoke checks passed
 
 cd frontend && npm run build
 => built successfully (TypeScript + Vite)

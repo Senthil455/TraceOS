@@ -4,11 +4,13 @@
 
 | Setting | Development | Production |
 | --- | --- | --- |
-| `TRACEOS_ENV` | `development` | `production` (disables `/api/docs`) |
+| `TRACEOS_ENV` | `development` | `production` (disables `/api/docs`, enforces startup checks) |
 | Bind | `127.0.0.1:8000` | Behind HTTPS reverse proxy; compose publishes only to loopback |
-| `TRACEOS_ADMIN_TOKEN` | optional generated token | required long random secret |
-| `TRACEOS_ALLOWED_ROOTS` | demo lab + data dir | explicit real evidence roots only |
-| CORS | Vite localhost origins | empty or exact dashboard origin |
+| `TRACEOS_ADMIN_TOKEN` | optional generated token | required, at least 32 characters; startup fails without it |
+| `TRACEOS_ALLOWED_ROOTS` | demo lab + data dir | required explicit real evidence roots only; startup fails without them |
+| CORS | Vite localhost origins | empty or exact dashboard origin; wildcard rejected |
+| Monitoring scope default | demo lab | empty until an administrator configures it |
+| Database | auto tables in dev | must be at latest Alembic revision; container/start scripts migrate automatically |
 | Data dir | `backend/data` | persistent volume with restrictive permissions |
 | Process user | current user | non-root service user (Docker image UID 10001) |
 
@@ -18,7 +20,7 @@
 # Managed host
 cd backend
 python -m alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips "${TRACEOS_FORWARDED_ALLOW_IPS:-127.0.0.1}"
 
 # One-process local start (serves built dashboard)
 bash scripts/start.sh
@@ -28,7 +30,9 @@ docker compose up --build -d
 docker compose logs -f traceos
 ```
 
-The first collection creates an automatic initial baseline if none exists. If monitored directories do not exist yet, it records an empty baseline and later cycles can still collect; create a new named baseline after directories are ready.
+The first collection creates an automatic initial baseline if none exists. If monitored directories do not exist yet, it records an empty baseline and later cycles can still collect; create a new named baseline after directories are ready. In production, startup checks the config and migration revision first; configure the monitoring scope in Settings before expecting evidence.
+
+Put the app behind an HTTPS reverse proxy. Set `TRACEOS_FORWARDED_ALLOW_IPS` to the proxy address so client IPs and rate limiting work. Do not expose Uvicorn directly. See `docs/PRODUCTION_CHECKLIST.md`.
 
 ## Health and logs
 

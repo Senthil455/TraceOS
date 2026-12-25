@@ -127,8 +127,8 @@ flowchart TB
 
 ## 6. Technology stack
 
-- **Backend:** Python 3.14 tested (3.11+ expected), FastAPI 0.168, Uvicorn, SQLAlchemy 2.0, Alembic, Pydantic 2, psutil, ReportLab, MCP Python SDK 1.28.
-- **Frontend:** React 18, TypeScript 5.7, Vite 5, Tailwind CSS 3.4, Recharts 2, Lucide icons, React Router 6.
+- **Backend:** Python 3.14 tested (3.11+ expected), FastAPI 0.168, Uvicorn, SQLAlchemy 2.0, Alembic, Pydantic 2 / pydantic-settings 2.14.2, psutil, ReportLab, MCP Python SDK 1.30.
+- **Frontend:** React 18, TypeScript 5.7, Vite 8, Tailwind CSS 3.4, Recharts 2, Lucide icons, React Router 7.
 - **Storage:** SQLite by default (WAL mode, foreign keys); SQLAlchemy URL can point at PostgreSQL in a larger deployment (driver and migration verification required).
 - **Optional integrations:** OpenClaw CLI (not installed in the build environment), NVIDIA OpenShell (not installed in the build environment).
 
@@ -171,21 +171,26 @@ Open `http://127.0.0.1:8000`. On first start TraceOS generates an administrator 
 ### Development mode
 
 ```bash
-pip install -r backend/requirements.txt
+pip install -r backend/requirements-dev.txt
 cd frontend && npm install && cd ..
 bash scripts/dev.sh
 # UI: http://127.0.0.1:5173  (Vite proxies /api to 127.0.0.1:8000)
 ```
 
-### Docker
+### Docker (production image)
 
 ```bash
-cp .env.example .env    # set TRACEOS_ADMIN_TOKEN and approved roots
+cp .env.example .env
+# In .env set at least: TRACEOS_ENV=production, a random TRACEOS_ADMIN_TOKEN
+# (32+ chars), explicit TRACEOS_ALLOWED_ROOTS, and TRACEOS_DATA_DIR if needed.
 docker compose up --build -d
 curl http://127.0.0.1:8000/api/health
+docker compose logs -f traceos
 ```
 
-The image runs as non-root user `traceos` (UID 10001), drops Linux capabilities, uses a read-only root filesystem, and stores data in the `traceos_data` volume. Docker was not available in the build environment, so the image build itself was not executed here.
+The image runs as non-root user `traceos` (UID 10001), drops Linux capabilities, uses a read-only root filesystem, stores data in the `traceos_data` volume, and runs Alembic migrations in its entrypoint before starting Uvicorn. Compose fails early if the token or allowed roots are missing. Docker was not available in the build environment, so the image build itself was not executed here.
+
+**Production checklist:** follow [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md) before go-live. Production refuses to start without a 32+ character `TRACEOS_ADMIN_TOKEN`, explicit non-root `TRACEOS_ALLOWED_ROOTS`, safe CORS origins and a database at the latest migration. Production starts with an empty monitoring scope; configure approved paths in **Settings** after first login.
 
 ### Linux-specific notes
 
@@ -204,12 +209,13 @@ Copy `.env.example` to `.env`. Environment variables use the `TRACEOS_` prefix.
 | `TRACEOS_DATA_DIR` | `backend/data` | SQLite DB, reports, token, demo lab and exports. |
 | `TRACEOS_DATABASE_URL` | SQLite under data dir | SQLAlchemy URL for another supported database. |
 | `TRACEOS_ALLOWED_ROOTS` | demo lab + data dir | Semicolon-separated absolute roots. API settings and evidence tools cannot escape these. |
-| `TRACEOS_CORS_ORIGINS` | local Vite origins | Comma-separated browser origins. |
+| `TRACEOS_CORS_ORIGINS` | local Vite origins | Comma-separated browser origins. Production rejects `*`; leave empty for same-origin. |
+| `TRACEOS_FORWARDED_ALLOW_IPS` | `127.0.0.1` | Proxy IPs trusted for `X-Forwarded-*` headers and client IP logging. |
 | `TRACEOS_SCHEDULER_ENABLED` | `true` | Runs the collection loop. |
 | `TRACEOS_OPENCLAW_BIN` / `TRACEOS_OPENCLAW_AGENT` | `openclaw` / `traceos` | CLI path and agent ID. |
 | `TRACEOS_OPENCLAW_TIMEOUT_SECONDS` / `TRACEOS_OPENCLAW_LOCAL` | `120` / `true` | Agent timeout and local runtime flag. |
 | `TRACEOS_OPENSHELL_BIN` | `openshell` | OpenShell CLI path for detection/lint. |
-| `TRACEOS_ENV` | `development` | `production` disables public API docs. |
+| `TRACEOS_ENV` | `development` | `production` disables public API docs, enforces config checks and migration check, and uses an empty default monitoring scope. |
 
 Application settings are stored in the `app_settings` table and edited on the **Settings** page: monitored directories, log sources, services, process watches, service-to-file mapping, collection interval, correlation window, retention days, display timezone, excerpt and hashing limits, anomaly thresholds and OpenClaw preferences.
 
@@ -221,7 +227,7 @@ OpenClaw was **not installed** in the build environment. TraceOS does not claim 
 
 - `backend/mcp_server.py`: an MCP stdio server exposing exactly nine read-only tools: `get_system_status`, `list_recent_events`, `get_file_history`, `compare_file_versions`, `get_service_history`, `search_authorized_logs`, `get_event_details`, `build_event_timeline`, `get_correlations`.
 - The MCP server was tested end to end with the official Python MCP client (`tests/test_openclaw_and_mcp.py`): tool listing, allowed read, and a recorded denial for an unauthorized path.
-- `backend/app/integrations/openclaw/adapter.py`: invokes documented `openclaw agent` syntax and parses the JSON envelope. Unit tests cover the command arguments, envelope parsing and error paths.
+- `backend/app/integrations/openclaw/adapter.py`: invokes documented `openclaw agent` syntax and parses the JSON envelope. Unit tests cover the command arguments, envelope parsing and error paths. The child process receives only an allowlisted non-secret environment; `TRACEOS_ADMIN_TOKEN` is not passed to OpenClaw.
 - `integrations/openclaw/skills/traceos-investigator/SKILL.md`: workflow and output schema for the agent.
 - `integrations/openclaw/openclaw.traceos.json5`: config fragment with MCP server, an agent allowlist of only `traceos__*`, explicit denial of shell/filesystem/browser/messaging tools, and skill loading.
 - AI output merging: when OpenClaw is used, the engine validates its JSON draft, rejects findings/explanations that cite no valid stored event ID, keeps deterministic confirmed changes/timeline/hashes, and clamps confidence to what the evidence supports.
@@ -310,11 +316,12 @@ Full guide: [docs/DEMO.md](docs/DEMO.md).
 ## 14. Testing
 
 ```bash
+pip install -r backend/requirements-dev.txt
 cd backend
 python -m pytest -q
 ```
 
-Verified result on this host: **21 passed, 1 skipped**. The skipped test checks POSIX `chmod` permission bits and is skipped on Windows.
+Verified result on this host: **26 passed, 1 skipped**. The skipped test checks POSIX `chmod` permission bits and is skipped on Windows.
 
 Covered by tests:
 
@@ -328,10 +335,15 @@ Covered by tests:
 - Report generation for all four formats, download hash, verify pass, and tamper detection.
 - OpenClaw adapter CLI arguments and envelope parsing using a mocked subprocess.
 - Real MCP stdio server: exact tool list, allowed read and recorded denial using the official MCP client.
+- Production hardening: config gate, migration-at-head check, protected file skip, protected/data-dir scope rejection, security headers/CSP, subprocess environment filtering and scheduler shutdown safety.
 
 Not tested here: live OpenClaw agent turn, OpenShell policy lint or sandbox enforcement, Docker build/run, Linux systemd collector, PostgreSQL.
 
-Frontend check: `cd frontend && npm run build` completed successfully. A headless Chrome/Playwright smoke run logged in with the real token, loaded all eight routes and opened an event drawer, an investigation, a file comparison and a denied boundary probe. It recorded zero page errors and zero console errors. Screenshots from that run are in `backend/data/ui_shots/`.
+Frontend check: `cd frontend && npm run build` completed successfully with Vite 8 and React Router 7. `npm audit` reports 0 vulnerabilities. A headless Chrome/Playwright smoke run under the new CSP logged in with the real token, loaded all eight routes, opened an event drawer, an investigation, a file comparison, the HTML report preview and a denied boundary probe. It recorded zero page errors and zero console errors. Screenshots from that run are in `backend/data/ui_shots/`.
+
+Python dependency audit: `python -m pip_audit -r backend/requirements.txt` reports one remaining advisory (Pillow 13.0.0, no fixed release at review; PDF reports are text-only). `mcp`, `pydantic-settings` and `python-multipart` advisories found in the review were fixed by upgrading.
+
+Production startup smoke: in a clean temporary environment, TraceOS rejected a missing/weak token, missing roots, wildcard CORS and an unmigrated database. With valid configuration and migrations, it served health, returned 401 without auth, hid API docs (404), applied CSP/cache headers and started with an empty production monitoring scope. See [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md).
 
 ## 15. Security model
 
@@ -358,10 +370,11 @@ Details: [docs/SECURITY.md](docs/SECURITY.md).
 - **Content excerpts only** for small text files, redacted and size-limited. No full file contents; binary diffs are unavailable.
 - **Retention cleanup is not active.** Evidence is not automatically deleted.
 - **No multi-user roles or SSO.** One admin token. No password login.
-- **No multi-worker rate limiting.** In-process limiter only.
+- **No multi-worker rate limiting.** In-process limiter only; run one application worker with SQLite.
 - **Local lab service is synthetic.** The Apache demo is an isolated simulation, not a real Apache installation.
-- **Docker image was not built in this environment.**
-- **Frontend bundle is ~728 KB (200 KB gzip)** and is not code-split. Acceptable for local forensic console; can be optimized later.
+- **Docker image was not built in this environment.** Build and health-check it on the target host before go-live.
+- **Frontend bundle is ~720 KB (195 KB gzip)** and is not code-split. Acceptable for the local forensic console; can be optimized later.
+- **Production deployment still needs operator steps:** HTTPS reverse proxy, scoped OS permissions, explicit monitoring scope, backup/restore test and optional OpenClaw/OpenShell verification. See [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md).
 - **A passing demo is not production forensic certification.** Chain-of-custody, signed exports, hardened OS permissions and independent validation are still needed for evidentiary use.
 
 ## 17. Troubleshooting

@@ -40,8 +40,20 @@ async def _scheduler_loop(stop_event: asyncio.Event) -> None:
     while not stop_event.is_set():
         db = SessionLocal()
         try:
-            await asyncio.to_thread(collector_manager.run_cycle, db, trigger="scheduled")
+            cycle_task = asyncio.create_task(asyncio.to_thread(collector_manager.run_cycle, db, trigger="scheduled"))
+            try:
+                await asyncio.shield(cycle_task)
+            except asyncio.CancelledError:
+                # A worker thread cannot be cancelled. Let the current cycle finish
+                # before the session is closed by the finally block.
+                try:
+                    await cycle_task
+                except Exception:
+                    logger.exception("Scheduled collection failed during shutdown")
+                raise
             interval = int(get_setting(db, "collection_interval_seconds", 5) or 5)
+        except asyncio.CancelledError:
+            raise
         except Exception:
             logger.exception("Scheduled collection failed")
             interval = 10
@@ -72,9 +84,15 @@ async def lifespan(_app: FastAPI):
     finally:
         stop_event.set()
         if _scheduler_task is not None:
-            _scheduler_task.cancel()
             try:
-                await _scheduler_task
+                # Give the current collection cycle time to finish before forcing cancel.
+                await asyncio.wait_for(asyncio.shield(_scheduler_task), timeout=20)
+            except asyncio.TimeoutError:
+                _scheduler_task.cancel()
+                try:
+                    await _scheduler_task
+                except (asyncio.CancelledError, Exception):
+                    pass
             except (asyncio.CancelledError, Exception):
                 pass
 
