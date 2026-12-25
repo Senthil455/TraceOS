@@ -134,6 +134,7 @@ def _confirmed_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
             description += f"\n\nRedacted diff excerpt:\n{diff}"
         return {
             "finding_type": "confirmed_change",
+            "event_type": event_type,
             "title": event["title"],
             "description": description,
             "confidence": "confirmed",
@@ -434,8 +435,11 @@ def _build_deterministic_report(
         missing.append("No matching file, service, log, or process events were recorded in the examined time window.")
     if has_file_change:
         for item in confirmed_changes:
-            if "Redacted diff excerpt" not in item["description"] and any(r["type"] == "file_snapshot" for r in item["evidence_refs"]):
-                missing.append(f"Content diff is unavailable for {item['evidence_refs'][0].get('file_path') or 'a changed file'} (binary, oversized, or excerpts disabled). Compare hashes and metadata instead.")
+            if item.get("event_type") != "file_modified":
+                continue
+            snapshot_refs = [r for r in item.get("evidence_refs", []) if r.get("type") == "file_snapshot" and r.get("file_path")]
+            if "Redacted diff excerpt" not in item["description"] and snapshot_refs:
+                missing.append(f"Content diff is unavailable for {snapshot_refs[0].get('file_path')} (binary, oversized, or excerpts disabled). Compare hashes and metadata instead.")
     if services and not has_service_event:
         missing.append(f"No service lifecycle events were observed for {', '.join(services)} in the examined window.")
     if not has_log:

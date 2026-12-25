@@ -56,7 +56,14 @@ def detect_anomalies(db: Session, *, lookback_hours: int = 2) -> int:
     ).all()
     if not events:
         return 0
-    already = set(db.scalars(select(Anomaly.event_id).where(Anomaly.event_id.is_not(None))).all())
+    existing_anomalies = db.scalars(select(Anomaly)).all()
+    already: set[str] = set()
+    for anomaly in existing_anomalies:
+        if anomaly.event_id:
+            already.add(anomaly.event_id)
+        source_event_id = (anomaly.evidence or {}).get("source_event_id")
+        if isinstance(source_event_id, str):
+            already.add(source_event_id)
 
     def create_anomaly(
         source: Event,

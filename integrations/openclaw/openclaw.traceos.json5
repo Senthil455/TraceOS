@@ -1,0 +1,78 @@
+// TraceOS agent configuration fragment for OpenClaw (documented interface).
+// Merge the "mcp.servers.traceos", "agents.entries.traceos" and "skills.load"
+// sections into ~/.openclaw/openclaw.json5. Replace /srv/traceos paths with your
+// deployment path. Keep credentials out of this file.
+//
+// Verified against docs.openclaw.ai/tools/mcp, /gateway/config-extensions,
+// /gateway/config-tools/tool-policy and /cli/agent (checked December 2026).
+// This exact fragment was NOT run against a live OpenClaw install in the build
+// environment because OpenClaw was not installed there.
+{
+  mcp: {
+    servers: {
+      traceos: {
+        enabled: true,
+        transport: "stdio",
+        command: "/srv/traceos/.venv/bin/python",
+        args: ["/srv/traceos/backend/mcp_server.py"],
+        cwd: "/srv/traceos",
+        env: {
+          TRACEOS_DATA_DIR: "/srv/traceos/backend/data",
+        },
+        connectionTimeoutMs: 10000,
+        requestTimeoutMs: 30000,
+        toolFilter: {
+          include: [
+            "get_system_status",
+            "list_recent_events",
+            "get_file_history",
+            "compare_file_versions",
+            "get_service_history",
+            "search_authorized_logs",
+            "get_event_details",
+            "build_event_timeline",
+            "get_correlations",
+          ],
+        },
+      },
+    },
+  },
+  agents: {
+    entries: {
+      traceos: {
+        tools: {
+          profile: "minimal",
+          // MCP tools from server "traceos" are exposed as traceos__<tool>.
+          // Only these read-only evidence tools are allowed for this agent.
+          allow: ["traceos__*"],
+          deny: [
+            "exec",
+            "process",
+            "read",
+            "write",
+            "edit",
+            "apply_patch",
+            "browser",
+            "web_search",
+            "web_fetch",
+            "canvas",
+            "image",
+            "message",
+            "tts",
+            "nodes",
+            "cron",
+            "gateway",
+            "sessions_*",
+            "agents_list",
+          ],
+        },
+      },
+    },
+  },
+  skills: {
+    load: {
+      extraDirs: ["/srv/traceos/integrations/openclaw/skills"],
+      watch: false,
+    },
+  },
+}

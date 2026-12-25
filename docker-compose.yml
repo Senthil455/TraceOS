@@ -1,0 +1,34 @@
+services:
+  traceos:
+    build: .
+    image: traceos:local
+    container_name: traceos
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      TRACEOS_ENV: production
+      TRACEOS_DATA_DIR: /app/backend/data
+      # Set a long random token here or in a .env file. Never bake it into the image.
+      TRACEOS_ADMIN_TOKEN: ${TRACEOS_ADMIN_TOKEN:-}
+      # Linux production: replace with real approved evidence roots separated by semicolons.
+      TRACEOS_ALLOWED_ROOTS: ${TRACEOS_ALLOWED_ROOTS:-/app/backend/data/demo_lab}
+      TRACEOS_SCHEDULER_ENABLED: "true"
+      TRACEOS_OPENCLAW_BIN: ${TRACEOS_OPENCLAW_BIN:-openclaw}
+      TRACEOS_OPENSHELL_BIN: ${TRACEOS_OPENSHELL_BIN:-openshell}
+      TRACEOS_CORS_ORIGINS: ""
+    volumes:
+      - traceos_data:/app/backend/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 1g
+
+volumes:
+  traceos_data:
+    name: traceos_data

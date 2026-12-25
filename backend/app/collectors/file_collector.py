@@ -406,7 +406,7 @@ class FileCollector:
     def collect(self, db: Session) -> CollectorResult:
         return self.scan(db)
 
-    def capture_baseline(self, db: Session, *, name: str, note: str, created_by: str) -> Baseline:
+    def capture_baseline(self, db: Session, *, name: str, note: str, created_by: str, allow_unavailable: bool = False) -> Baseline:
         """Capture an immutable baseline of current files. Explicitly requested by an administrator or first start."""
         values = get_all_settings(db)
         directories = validate_monitored_directories(db, values["monitored_directories"], self.settings)
@@ -415,7 +415,7 @@ class FileCollector:
         max_excerpt = int(values.get("max_excerpt_bytes", 16384))
         capture_excerpts = bool(values.get("capture_excerpts", True))
         found, scanned_roots, errors = self._scan_disk(directories, max_files)
-        if errors and not found and not scanned_roots:
+        if errors and not found and not scanned_roots and not allow_unavailable:
             raise ValueError("; ".join(errors))
 
         now = datetime.now(timezone.utc)

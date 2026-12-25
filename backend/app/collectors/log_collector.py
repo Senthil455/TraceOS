@@ -43,13 +43,14 @@ class LogCollector:
                     state = db.get(LogOffset, raw_path)
                     if state is None:
                         start = max(0, st.st_size - MAX_READ_BYTES) if st.st_size > MAX_READ_BYTES else 0
-                        state = LogOffset(path=raw_path, file_id=file_id, offset=start, updated_at=now)
+                        state = LogOffset(path=raw_path, file_id=file_id, offset=start, mtime_ns=int(st.st_mtime_ns), updated_at=now)
                         db.add(state)
-                    elif state.file_id != file_id or st.st_size < state.offset:
-                        # Rotated or truncated log: reset to the beginning.
+                    elif state.file_id != file_id or st.st_size < state.offset or (state.offset > 0 and st.st_size == state.offset and state.mtime_ns != int(st.st_mtime_ns)):
+                        # Rotated, truncated, or rewritten to the same size: reset to the beginning.
                         state.file_id = file_id
                         state.offset = 0
                     start = state.offset
+                    state.mtime_ns = int(st.st_mtime_ns)
                     handle.seek(start)
                     chunk = handle.read(MAX_READ_BYTES)
                     if not chunk:

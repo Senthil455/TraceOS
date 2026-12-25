@@ -39,7 +39,7 @@ class CollectorManager:
             now = datetime.now(timezone.utc)
             baseline = db.scalar(select(Baseline).where(Baseline.active.is_(True)).limit(1))
             if baseline is None:
-                baseline = create_baseline(db, name="Initial automated baseline", note="Created automatically on first collection.", created_by="system")
+                baseline = create_baseline(db, name="Initial automated baseline", note="Created automatically on first collection.", created_by="system", allow_unavailable=True)
                 db.flush()
                 results.append(CollectorResult(name="baseline", status="ok", details={"created": baseline.id, "files": baseline.file_count}))
 

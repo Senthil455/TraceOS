@@ -1,0 +1,27 @@
+# Secrets and runtime data
+.env
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+admin_token
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

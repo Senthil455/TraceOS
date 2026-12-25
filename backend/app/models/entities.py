@@ -215,6 +215,7 @@ class LogOffset(Base):
     path: Mapped[str] = mapped_column(String(1024), primary_key=True)
     file_id: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     offset: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    mtime_ns: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utcnow)
 
 

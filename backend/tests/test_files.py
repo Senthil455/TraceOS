@@ -95,9 +95,46 @@ def test_new_file_and_new_executable_anomaly(db, lab_dir):
     assert created.resource == str(evil.resolve())
     assert detect_anomalies(db) == 1
     db.commit()
+    # Running the same rule pass again must not create duplicate anomalies.
+    assert detect_anomalies(db) == 0
     anomaly = db.scalars(select(Anomaly)).one()
     assert anomaly.rule_id == "new_executable_observed"
     assert anomaly.severity == "high"
+
+
+def test_log_collector_handles_append_and_same_size_rewrite(db, lab_dir):
+    import time
+
+    from app.collectors.log_collector import LogCollector
+
+    log = lab_dir / "logs" / "apache_error.log"
+    log.write_text("", encoding="utf-8")
+    assert LogCollector().collect(db).events_created == 0
+    db.commit()
+
+    first = "[core:error] first failure in apache lab\n"
+    log.write_text(first, encoding="utf-8")
+    result = LogCollector().collect(db)
+    db.commit()
+    assert result.events_created == 1
+
+    # Truncate and rewrite with a line of the same byte length. The old offset equals
+    # the new file size, so the collector must detect the rewrite using mtime.
+    time.sleep(0.02)
+    log.write_text("", encoding="utf-8")
+    assert LogCollector().collect(db).events_created == 0
+    db.commit()
+    time.sleep(0.02)
+    second = "[core:error] other failure in apache lab\n"
+    assert len(second.encode()) == len(first.encode())
+    log.write_text(second, encoding="utf-8")
+    result = LogCollector().collect(db)
+    db.commit()
+    assert result.events_created == 1
+    lines = [event.payload["line"] for event in db.scalars(select(Event).where(Event.category == "log").order_by(Event.timestamp.asc())).all()]
+    assert any("first failure" in line for line in lines)
+    assert any("other failure" in line for line in lines)
+    assert len(lines) == 2
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX chmod bits are not fully represented on Windows")

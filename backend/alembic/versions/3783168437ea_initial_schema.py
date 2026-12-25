@@ -21,12 +21,12 @@ def upgrade() -> None:
     op.create_table('app_settings',
     sa.Column('key', sa.String(length=128), nullable=False),
     sa.Column('value', sa.JSON(), nullable=False),
-    sa.Column('updated_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('key')
     )
     op.create_table('audit_logs',
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
-    sa.Column('timestamp', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('timestamp', sa.DateTime(), nullable=False),
     sa.Column('actor', sa.String(length=64), nullable=False),
     sa.Column('action', sa.String(length=128), nullable=False),
     sa.Column('resource', sa.String(length=1024), nullable=True),
@@ -44,7 +44,7 @@ def upgrade() -> None:
     sa.Column('name', sa.String(length=200), nullable=False),
     sa.Column('note', sa.Text(), nullable=False),
     sa.Column('created_by', sa.String(length=64), nullable=False),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('active', sa.Boolean(), nullable=False),
     sa.Column('file_count', sa.Integer(), nullable=False),
     sa.PrimaryKeyConstraint('id')
@@ -55,7 +55,7 @@ def upgrade() -> None:
     op.create_table('collector_state',
     sa.Column('key', sa.String(length=128), nullable=False),
     sa.Column('value', sa.JSON(), nullable=False),
-    sa.Column('updated_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('key')
     )
     op.create_table('correlations',
@@ -67,7 +67,7 @@ def upgrade() -> None:
     sa.Column('confidence', sa.String(length=24), nullable=False),
     sa.Column('window_seconds', sa.Integer(), nullable=False),
     sa.Column('investigation_id', sa.String(length=40), nullable=True),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('correlations', schema=None) as batch_op:
@@ -77,8 +77,8 @@ def upgrade() -> None:
 
     op.create_table('events',
     sa.Column('id', sa.String(length=40), nullable=False),
-    sa.Column('timestamp', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('detected_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('timestamp', sa.DateTime(), nullable=False),
+    sa.Column('detected_at', sa.DateTime(), nullable=False),
     sa.Column('category', sa.String(length=32), nullable=False),
     sa.Column('event_type', sa.String(length=64), nullable=False),
     sa.Column('severity', sa.String(length=16), nullable=False),
@@ -91,7 +91,7 @@ def upgrade() -> None:
     sa.Column('evidence_hash', sa.String(length=64), nullable=False),
     sa.Column('investigation_id', sa.String(length=40), nullable=True),
     sa.Column('status', sa.String(length=24), nullable=False),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('events', schema=None) as batch_op:
@@ -114,8 +114,8 @@ def upgrade() -> None:
     sa.Column('uid', sa.Integer(), nullable=False),
     sa.Column('gid', sa.Integer(), nullable=False),
     sa.Column('mtime_ns', sa.Integer(), nullable=False),
-    sa.Column('mtime', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('captured_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('mtime', sa.DateTime(), nullable=False),
+    sa.Column('captured_at', sa.DateTime(), nullable=False),
     sa.Column('metadata_json', sa.JSON(), nullable=False),
     sa.Column('content_excerpt', sa.Text(), nullable=True),
     sa.Column('is_baseline', sa.Boolean(), nullable=False),
@@ -132,8 +132,8 @@ def upgrade() -> None:
     sa.Column('requested_mode', sa.String(length=24), nullable=False),
     sa.Column('engine', sa.String(length=64), nullable=False),
     sa.Column('status', sa.String(length=24), nullable=False),
-    sa.Column('time_start', app.models.entities.UTCDateTime(), nullable=True),
-    sa.Column('time_end', app.models.entities.UTCDateTime(), nullable=True),
+    sa.Column('time_start', sa.DateTime(), nullable=True),
+    sa.Column('time_end', sa.DateTime(), nullable=True),
     sa.Column('scope', sa.JSON(), nullable=False),
     sa.Column('progress', sa.JSON(), nullable=False),
     sa.Column('summary', sa.Text(), nullable=True),
@@ -141,9 +141,9 @@ def upgrade() -> None:
     sa.Column('report_json', sa.JSON(), nullable=True),
     sa.Column('evidence_count', sa.Integer(), nullable=False),
     sa.Column('error', sa.Text(), nullable=True),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('started_at', app.models.entities.UTCDateTime(), nullable=True),
-    sa.Column('completed_at', app.models.entities.UTCDateTime(), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('started_at', sa.DateTime(), nullable=True),
+    sa.Column('completed_at', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('investigations', schema=None) as batch_op:
@@ -154,7 +154,7 @@ def upgrade() -> None:
     sa.Column('path', sa.String(length=1024), nullable=False),
     sa.Column('file_id', sa.String(length=64), nullable=False),
     sa.Column('offset', sa.Integer(), nullable=False),
-    sa.Column('updated_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('path')
     )
     op.create_table('network_observations',
@@ -162,7 +162,7 @@ def upgrade() -> None:
     sa.Column('listening_ports', sa.JSON(), nullable=False),
     sa.Column('established_count', sa.Integer(), nullable=False),
     sa.Column('details', sa.JSON(), nullable=False),
-    sa.Column('captured_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('captured_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('network_observations', schema=None) as batch_op:
@@ -176,8 +176,8 @@ def upgrade() -> None:
     sa.Column('cmdline', sa.String(length=1000), nullable=False),
     sa.Column('username', sa.String(length=128), nullable=False),
     sa.Column('running', sa.Boolean(), nullable=False),
-    sa.Column('first_seen', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('last_seen', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('first_seen', sa.DateTime(), nullable=False),
+    sa.Column('last_seen', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('pid', 'create_time', name='uq_process_identity')
     )
@@ -187,7 +187,7 @@ def upgrade() -> None:
 
     op.create_table('security_events',
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
-    sa.Column('timestamp', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('timestamp', sa.DateTime(), nullable=False),
     sa.Column('event_type', sa.String(length=64), nullable=False),
     sa.Column('actor', sa.String(length=64), nullable=False),
     sa.Column('tool', sa.String(length=128), nullable=True),
@@ -211,7 +211,7 @@ def upgrade() -> None:
     sa.Column('pid', sa.Integer(), nullable=True),
     sa.Column('source', sa.String(length=64), nullable=False),
     sa.Column('details', sa.JSON(), nullable=False),
-    sa.Column('captured_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('captured_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('service_observations', schema=None) as batch_op:
@@ -225,7 +225,7 @@ def upgrade() -> None:
     sa.Column('pid', sa.Integer(), nullable=True),
     sa.Column('source', sa.String(length=64), nullable=False),
     sa.Column('details', sa.JSON(), nullable=False),
-    sa.Column('updated_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('service_name')
     )
     op.create_table('system_metrics',
@@ -235,7 +235,7 @@ def upgrade() -> None:
     sa.Column('disk_percent', sa.Float(), nullable=False),
     sa.Column('load_1m', sa.Float(), nullable=True),
     sa.Column('details', sa.JSON(), nullable=False),
-    sa.Column('captured_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('captured_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('system_metrics', schema=None) as batch_op:
@@ -251,8 +251,8 @@ def upgrade() -> None:
     sa.Column('confidence', sa.String(length=24), nullable=False),
     sa.Column('evidence', sa.JSON(), nullable=False),
     sa.Column('status', sa.String(length=24), nullable=False),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('updated_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['event_id'], ['events.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
@@ -300,8 +300,8 @@ def upgrade() -> None:
     sa.Column('label', sa.String(length=300), nullable=False),
     sa.Column('description', sa.Text(), nullable=False),
     sa.Column('sha256', sa.String(length=64), nullable=True),
-    sa.Column('observed_at', app.models.entities.UTCDateTime(), nullable=True),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('observed_at', sa.DateTime(), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['investigation_id'], ['investigations.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
@@ -315,11 +315,11 @@ def upgrade() -> None:
     sa.Column('previous_snapshot_id', sa.Integer(), nullable=True),
     sa.Column('current_snapshot_id', sa.Integer(), nullable=True),
     sa.Column('event_id', sa.String(length=40), nullable=True),
-    sa.Column('detected_at', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('modified_at', app.models.entities.UTCDateTime(), nullable=True),
+    sa.Column('detected_at', sa.DateTime(), nullable=False),
+    sa.Column('modified_at', sa.DateTime(), nullable=True),
     sa.Column('summary', sa.String(length=500), nullable=False),
     sa.Column('diff_excerpt', sa.Text(), nullable=True),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['current_snapshot_id'], ['file_snapshots.id'], ),
     sa.ForeignKeyConstraint(['event_id'], ['events.id'], ),
     sa.ForeignKeyConstraint(['previous_snapshot_id'], ['file_snapshots.id'], ),
@@ -334,8 +334,8 @@ def upgrade() -> None:
     sa.Column('file_path', sa.String(length=1024), nullable=False),
     sa.Column('snapshot_id', sa.Integer(), nullable=True),
     sa.Column('status', sa.String(length=16), nullable=False),
-    sa.Column('first_seen', app.models.entities.UTCDateTime(), nullable=False),
-    sa.Column('last_seen', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('first_seen', sa.DateTime(), nullable=False),
+    sa.Column('last_seen', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['snapshot_id'], ['file_snapshots.id'], ),
     sa.PrimaryKeyConstraint('file_path')
     )
@@ -352,7 +352,7 @@ def upgrade() -> None:
     sa.Column('severity', sa.String(length=16), nullable=False),
     sa.Column('evidence_event_ids', sa.JSON(), nullable=False),
     sa.Column('evidence_refs', sa.JSON(), nullable=False),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['investigation_id'], ['investigations.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
@@ -368,7 +368,7 @@ def upgrade() -> None:
     sa.Column('content', sa.Text(), nullable=True),
     sa.Column('file_path', sa.String(length=1024), nullable=True),
     sa.Column('report_metadata', sa.JSON(), nullable=False),
-    sa.Column('created_at', app.models.entities.UTCDateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['investigation_id'], ['investigations.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
